@@ -1,0 +1,37 @@
+#!/bin/sh
+# Maven Wrapper script
+# Downloads and runs the Maven wrapper if not present
+
+set -e
+
+MAVEN_WRAPPER_JAR=".mvn/wrapper/maven-wrapper.jar"
+MAVEN_WRAPPER_PROPERTIES=".mvn/wrapper/maven-wrapper.properties"
+
+if [ ! -f "$MAVEN_WRAPPER_JAR" ]; then
+    WRAPPER_URL=$(grep 'wrapperUrl' "$MAVEN_WRAPPER_PROPERTIES" | cut -d'=' -f2-)
+    echo "Downloading Maven Wrapper from $WRAPPER_URL..."
+    mkdir -p .mvn/wrapper
+    if command -v wget > /dev/null; then
+        wget -q -O "$MAVEN_WRAPPER_JAR" "$WRAPPER_URL"
+    elif command -v curl > /dev/null; then
+        curl -sL -o "$MAVEN_WRAPPER_JAR" "$WRAPPER_URL"
+    fi
+fi
+
+DIST_URL=$(grep 'distributionUrl' "$MAVEN_WRAPPER_PROPERTIES" | cut -d'=' -f2-)
+MAVEN_HOME="${HOME}/.m2/wrapper/dists/$(basename "$DIST_URL" .zip)"
+
+if [ ! -d "$MAVEN_HOME" ]; then
+    echo "Downloading Maven distribution..."
+    mkdir -p "$MAVEN_HOME"
+    if command -v wget > /dev/null; then
+        wget -q -O "/tmp/maven.zip" "$DIST_URL"
+    elif command -v curl > /dev/null; then
+        curl -sL -o "/tmp/maven.zip" "$DIST_URL"
+    fi
+    unzip -q -o "/tmp/maven.zip" -d "$MAVEN_HOME"
+    rm -f "/tmp/maven.zip"
+fi
+
+MAVEN_BIN=$(find "$MAVEN_HOME" -name 'mvn' -path '*/bin/*' | head -1)
+exec "$MAVEN_BIN" "$@"

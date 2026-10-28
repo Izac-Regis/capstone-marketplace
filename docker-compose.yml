@@ -1,0 +1,114 @@
+version: "3.9"
+
+services:
+  # ──────────────────────────────────────────────
+  # MongoDB – Replica Set (necessário para transações ACID)
+  # ──────────────────────────────────────────────
+  mongodb:
+    image: mongo:7.0
+    container_name: capstone-mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:-admin}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-admin123}
+      MONGO_INITDB_DATABASE: capstone_marketplace
+    volumes:
+      - mongodb_data:/data/db
+      - ./docker/mongodb/init:/docker-entrypoint-initdb.d:ro
+      - ./docker/mongodb/mongod.conf:/etc/mongod.conf:ro
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all", "--keyFile", "/dev/null"]
+    entrypoint: >
+      bash -c '
+        openssl rand -base64 756 > /tmp/mongo-keyfile &&
+        chmod 400 /tmp/mongo-keyfile &&
+        chown 999:999 /tmp/mongo-keyfile &&
+        exec docker-entrypoint.sh mongod --replSet rs0 --bind_ip_all --keyFile /tmp/mongo-keyfile
+      '
+    healthcheck:
+      test: >
+        mongosh --quiet --eval "
+          try {
+            rs.status().ok
+          } catch(e) {
+            rs.initiate({_id:'rs0', members:[{_id:0, host:'mongodb:27017'}]});
+            1;
+          }
+        " -u $${MONGO_INITDB_ROOT_USERNAME:-admin} -p $${MONGO_INITDB_ROOT_PASSWORD:-admin123} --authenticationDatabase admin
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+    networks:
+      - capstone-net
+
+  # ──────────────────────────────────────────────
+  # Mongo Express – Interface gráfica para MongoDB
+  # ──────────────────────────────────────────────
+  mongo-express:
+    image: mongo-express:1.0
+    container_name: capstone-mongo-express
+    restart: unless-stopped
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    ports:
+      - "8081:8081"
+    environment:
+      ME_CONFIG_MONGODB_ADMINUSERNAME: ${MONGO_ROOT_USER:-admin}
+      ME_CONFIG_MONGODB_ADMINPASSWORD: ${MONGO_ROOT_PASSWORD:-admin123}
+      ME_CONFIG_MONGODB_URL: mongodb://${MONGO_ROOT_USER:-admin}:${MONGO_ROOT_PASSWORD:-admin123}@mongodb:27017/?authSource=admin&replicaSet=rs0
+      ME_CONFIG_BASICAUTH: "false"
+    networks:
+      - capstone-net
+
+  # ──────────────────────────────────────────────
+  # Backend – Spring Boot (Java 21)
+  # ──────────────────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: capstone-backend
+    restart: unless-stopped
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATA_MONGODB_URI: mongodb://${MONGO_APP_USER:-capstone_app}:${MONGO_APP_PASSWORD:-capstone_secret}@mongodb:27017/capstone_marketplace?authSource=capstone_marketplace&replicaSet=rs0
+      SPRING_DATA_MONGODB_DATABASE: capstone_marketplace
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
+      JWT_SECRET: ${JWT_SECRET:-capstone-dev-secret-key-change-in-production-2024}
+      JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-86400000}
+    networks:
+      - capstone-net
+
+  # ──────────────────────────────────────────────
+  # Frontend – Next.js
+  # ──────────────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: capstone-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8080/api
+      API_URL: http://backend:8080/api
+    networks:
+      - capstone-net
+
+volumes:
+  mongodb_data:
+    driver: local
+
+networks:
+  capstone-net:
+    driver: bridge

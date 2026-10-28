@@ -1,0 +1,33 @@
+# ═══════════════════════════════════════════════════
+# Capstone Marketplace – .gitignore (Raiz)
+# ═══════════════════════════════════════════════════
+
+# ── Ambiente ──────────────────────────────────────
+.env
+!.env.example
+
+# ── OS ────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── IDEs ──────────────────────────────────────────
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+
+# ── Docker ────────────────────────────────────────
+# Volumes de dados ficam em Docker, não no repo
+
+# ── Node ──────────────────────────────────────────
+node_modules/
+.next/
+out/
+
+# ── Java / Maven ─────────────────────────────────
+target/
+*.class
+*.jar
+!.mvn/wrapper/maven-wrapper.jar
