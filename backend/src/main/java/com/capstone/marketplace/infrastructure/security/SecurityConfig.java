@@ -1,6 +1,6 @@
 package com.capstone.marketplace.infrastructure.security;
 
-import com.capstone.marketplace.infrastructure.web.dto.common.ErrorResponse;
+import com.capstone.marketplace.presentation.dto.common.ErrorResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -45,23 +45,25 @@ public class SecurityConfig {
                         .authenticationEntryPoint((request, response, authException) -> {
                             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
                             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-                            ErrorResponse errorResponse = ErrorResponse.builder()
-                                    .code("UNAUTHORIZED")
-                                    .message("Token ausente, expirado ou inválido.")
-                                    .timestamp(Instant.now())
-                                    .path(request.getRequestURI())
-                                    .build();
+                            ErrorResponse errorResponse = new ErrorResponse(
+                                    "UNAUTHORIZED",
+                                    "Token ausente, expirado ou inválido.",
+                                    null,
+                                    Instant.now(),
+                                    request.getRequestURI()
+                            );
                             response.getOutputStream().println(objectMapper.writeValueAsString(errorResponse));
                         })
                         .accessDeniedHandler((request, response, accessDeniedException) -> {
                             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
                             response.setStatus(HttpServletResponse.SC_FORBIDDEN);
-                            ErrorResponse errorResponse = ErrorResponse.builder()
-                                    .code("FORBIDDEN")
-                                    .message("Usuário autenticado sem permissão para a operação.")
-                                    .timestamp(Instant.now())
-                                    .path(request.getRequestURI())
-                                    .build();
+                            ErrorResponse errorResponse = new ErrorResponse(
+                                    "FORBIDDEN",
+                                    "Usuário autenticado sem permissão para a operação.",
+                                    null,
+                                    Instant.now(),
+                                    request.getRequestURI()
+                            );
                             response.getOutputStream().println(objectMapper.writeValueAsString(errorResponse));
                         })
                 )

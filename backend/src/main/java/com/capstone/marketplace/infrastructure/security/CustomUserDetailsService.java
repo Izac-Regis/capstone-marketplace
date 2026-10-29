@@ -1,7 +1,7 @@
 package com.capstone.marketplace.infrastructure.security;
 
-import com.capstone.marketplace.domain.entity.User;
-import com.capstone.marketplace.infrastructure.repository.UserRepository;
+import com.capstone.marketplace.domain.repository.UserRepository;
+import com.capstone.marketplace.domain.model.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;

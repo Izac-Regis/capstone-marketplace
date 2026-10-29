@@ -1,6 +1,6 @@
 package com.capstone.marketplace.infrastructure.security;
 
-import com.capstone.marketplace.domain.entity.User;
+import com.capstone.marketplace.domain.model.User;
 import lombok.Getter;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;

@@ -1,7 +1,7 @@
 package com.capstone.marketplace.domain.exception;
 
 /**
- * Lançada quando um recurso não é encontrado (404).
+ * Lançada quando um recurso não é encontrado.
  */
 public class ResourceNotFoundException extends BusinessException {
 

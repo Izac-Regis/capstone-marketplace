@@ -5,7 +5,7 @@ import lombok.Getter;
 import java.util.List;
 
 /**
- * Lançada para requisições inválidas ou com formato incorreto (400).
+ * Lançada para requisições inválidas ou com formato incorreto.
  */
 @Getter
 public class BadRequestException extends BusinessException {

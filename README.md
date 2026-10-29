@@ -1,93 +1,250 @@
-# CAPSTONE
+# Capstone Marketplace
 
+Plataforma de e-commerce multi-vendedor com backend em **Spring Boot + MongoDB**, organizada segundo os princípios de **Clean Architecture**.
 
+> **Status:** o backend foi refatorado para Clean Architecture. As regras de negócio dos services ainda são stubs (`UnsupportedOperationException`). O frontend ainda não possui aplicação implementada.
 
-## Getting started
+> Documentação específica do backend: [`backend/README.md`](backend/README.md).
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+## Stack
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+- **Java 21** e **Spring Boot 3.4.1**
+- **Spring Web**, **Spring Security** com JWT (JJWT 0.12.6) e **Bean Validation**
+- **Spring Data MongoDB** com replica set para transações (MongoDB 7)
+- **MapStruct 1.6.3** para mapeamento entre camadas
+- **Lombok**
+- **Springdoc OpenAPI** (Swagger UI)
+- **Actuator** (health, info e metrics)
+- **Docker** e **Docker Compose**
+- **Next.js** (apenas estrutura inicial do frontend)
 
-## Add your files
+## Arquitetura
 
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+O backend segue a regra de dependência: `infrastructure -> application -> domain`. O domínio não conhece Spring, MongoDB nem detalhes de transporte.
 
+```text
+backend/src/main/java/com/capstone/marketplace/
+├── config/             # UseCaseConfig, MongoConfig, SwaggerConfig
+├── domain/
+│   ├── model/          # Entidades de domínio puras
+│   ├── repository/     # Interfaces de persistência
+│   └── exception/      # Exceções de negócio
+├── application/
+│   ├── dto/            # Commands, queries e results
+│   ├── usecase/        # Coordenadores das operações
+│   └── service/        # Regras de negócio
+├── infrastructure/
+│   ├── persistence/    # Documents, mappers, repositories e implementações
+│   └── security/       # JWT, UserDetails e SecurityConfig
+└── presentation/
+    ├── controller/
+    ├── dto/
+    ├── mapper/
+    └── exception/
 ```
-cd existing_repo
-git remote add origin https://gitlab.com/jala-university1/cohort-5/PT.CSSD-245.GA.T2.26.M2/SA/grupo-02/capstone.git
-git branch -M main
-git push -uf origin main
+
+Fluxo de uma requisição:
+
+```text
+HTTP -> Controller -> UseCase -> Service -> Repository -> MongoDB
 ```
 
-## Integrate with your tools
+Os DTOs de `presentation` são records com validação e nomes do contrato HTTP; os de `application` são records independentes de transporte. Os mappers fazem a conversão entre eles. Exceções de negócio ficam em `domain/exception` e são traduzidas para HTTP em `presentation/exception/GlobalExceptionHandler`.
 
-* [Set up project integrations](https://gitlab.com/jala-university1/cohort-5/PT.CSSD-245.GA.T2.26.M2/SA/grupo-02/capstone/-/settings/integrations)
+## Requisitos
 
-## Collaborate with your team
+- Docker e Docker Compose v2
+- Java 21 (para executar o backend fora do Docker)
+- Maven 3.9+ ou o wrapper `./mvnw`
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+## Como executar
 
-## Test and Deploy
+### Com Docker Compose
 
-Use the built-in continuous integration in GitLab.
+1. Crie o arquivo de ambiente:
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+   ```bash
+   cp .env.example .env
+   ```
 
-***
+2. Ajuste os segredos no `.env` se necessário.
 
-# Editing this README
+3. Suba o MongoDB e o backend:
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+   ```bash
+   docker compose up -d --build mongodb backend mongo-express
+   ```
 
-## Suggestions for a good README
+   O frontend ainda não está implementado, por isso não é necessário subir o serviço `frontend`.
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+4. Acesse:
 
-## Name
-Choose a self-explaining name for your project.
+   - API: `http://localhost:8080/api`
+   - Swagger UI: `http://localhost:8080/api/swagger-ui.html`
+   - OpenAPI JSON: `http://localhost:8080/api/api-docs`
+   - Health: `http://localhost:8080/api/actuator/health`
+   - Mongo Express: `http://localhost:8081`
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+5. Para acompanhar os logs:
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+   ```bash
+   docker compose logs -f backend
+   ```
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+6. Para parar os serviços:
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+   ```bash
+   docker compose down
+   ```
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+   Use `docker compose down -v` para remover também o volume de dados do MongoDB.
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+### Backend local
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+1. Suba apenas o MongoDB:
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+   ```bash
+   docker compose up -d mongodb
+   ```
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+2. Execute a aplicação:
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+   ```bash
+   cd backend
+   ./mvnw spring-boot:run
+   ```
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+   Se o wrapper não estiver executável:
 
-## License
-For open source projects, say how it is licensed.
+   ```bash
+   chmod +x mvnw
+   ```
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+   Se o Java padrão não for 21, configure `JAVA_HOME` antes de executar.
+
+> O arquivo `.env` é carregado automaticamente pelo Docker Compose. Ao rodar o backend localmente, use as variáveis de ambiente do sistema ou os valores padrão de `application.properties`.
+
+## Build e testes
+
+```bash
+cd backend
+./mvnw clean package
+./mvnw test
+```
+
+Os testes incluem `RecordJsonTest`, que valida o contrato JSON dos DTOs de apresentação (records) sem precisar de MongoDB, e o teste de contexto, que usa `src/test/resources/application-test.properties` e espera um MongoDB em `localhost:27017/capstone_test`. O MongoDB do Compose possui autenticação habilitada; nesse caso, ajuste a URI de teste ou utilize Testcontainers (as dependências já estão declaradas no `pom.xml`).
+
+## Variáveis de ambiente
+
+O Docker Compose lê as variáveis do arquivo `.env`:
+
+| Variável | Padrão | Descrição |
+| --- | --- | --- |
+| `MONGO_ROOT_USER` | `admin` | Usuário root do MongoDB |
+| `MONGO_ROOT_PASSWORD` | `admin123` | Senha do usuário root |
+| `MONGO_APP_USER` | `capstone_app` | Usuário da aplicação |
+| `MONGO_APP_PASSWORD` | `capstone_secret` | Senha do usuário da aplicação |
+| `SPRING_PROFILES_ACTIVE` | `dev` | Perfil ativo do Spring Boot |
+| `JWT_SECRET` | valor de desenvolvimento | Segredo para assinatura dos tokens JWT |
+| `JWT_EXPIRATION_MS` | `86400000` | Expiração do token em milissegundos (24h) |
+| `NEXT_PUBLIC_API_URL` | `http://localhost:8080/api` | URL pública da API para o frontend |
+
+O backend também aceita `SPRING_DATA_MONGODB_URI` e `SPRING_DATA_MONGODB_DATABASE` como sobrescritas opcionais. O Compose já define esses valores a partir das credenciais do usuário da aplicação.
+
+## Endpoints
+
+Todos os endpoints são prefixados por `/api`.
+
+### Autenticação
+
+| Método | Rota | Acesso |
+| --- | --- | --- |
+| `POST` | `/v1/auth/login` | Público |
+
+### Usuários
+
+| Método | Rota | Acesso |
+| --- | --- | --- |
+| `POST` | `/v1/users` | Público |
+| `GET` | `/v1/users/me` | Autenticado |
+| `PATCH` | `/v1/users/me` | Autenticado |
+| `PATCH` | `/v1/users/me/password` | Autenticado |
+
+### Produtos
+
+| Método | Rota | Acesso |
+| --- | --- | --- |
+| `GET` | `/v1/products` | Público |
+| `GET` | `/v1/products/{productId}` | Público |
+| `POST` | `/v1/products` | Autenticado |
+| `PUT` | `/v1/products/{productId}` | Autenticado |
+| `PATCH` | `/v1/products/{productId}` | Autenticado |
+
+### Carrinho
+
+| Método | Rota | Acesso |
+| --- | --- | --- |
+| `GET` | `/v1/cart` | Autenticado |
+| `POST` | `/v1/cart/items` | Autenticado |
+| `PATCH` | `/v1/cart/items/{productId}` | Autenticado |
+| `DELETE` | `/v1/cart/items/{productId}` | Autenticado |
+
+### Favoritos
+
+| Método | Rota | Acesso |
+| --- | --- | --- |
+| `GET` | `/v1/users/me/favorites` | Autenticado |
+| `PUT` | `/v1/users/me/favorites/{productId}` | Autenticado |
+| `DELETE` | `/v1/users/me/favorites/{productId}` | Autenticado |
+
+### Pedidos
+
+| Método | Rota | Acesso |
+| --- | --- | --- |
+| `POST` | `/v1/orders/checkout` | Autenticado |
+| `GET` | `/v1/orders` | Autenticado |
+| `GET` | `/v1/orders/{requestId}` | Autenticado |
+| `GET` | `/v1/orders/seller` | Autenticado |
+
+### Avaliações
+
+| Método | Rota | Acesso |
+| --- | --- | --- |
+| `GET` | `/v1/products/{productId}/reviews` | Público |
+| `POST` | `/v1/products/{productId}/reviews` | Autenticado |
+| `PUT` | `/v1/reviews/{reviewId}/relevance` | Autenticado |
+| `DELETE` | `/v1/reviews/{reviewId}/relevance` | Autenticado |
+
+## Banco de dados
+
+- MongoDB 7.0 em replica set `rs0`, necessário para transações multi-documento.
+- O script `docker/mongodb/init/01-init-db.js` cria o usuário da aplicação, as coleções, os validadores JSON Schema e os índices.
+- Coleções: `users`, `products`, `favorites`, `carts`, `cart_items`, `orders`, `order_items`, `payments`, `reviews` e `review_votes`.
+- Os dados ficam no volume Docker `mongodb_data`.
+
+## Estrutura do repositório
+
+```text
+.
+├── backend/              # API Spring Boot
+│   ├── src/
+│   ├── Dockerfile
+│   ├── pom.xml
+│   └── mvnw
+├── docker/
+│   └── mongodb/
+│       └── init/         # Script de inicialização do MongoDB
+├── frontend/             # Estrutura inicial do frontend (pendente)
+├── docker-compose.yml
+├── .env.example
+└── README.md
+```
+
+## Estado atual da implementação
+
+- Modelos de domínio puros, DTOs de aplicação e de apresentação como records, use cases coordenadores e services com regras de negócio (stubs).
+- Implementações de repositório com CRUD e paginação.
+- Controllers, DTOs de apresentação com validação, mappers e tratamento global centralizado de exceções em `presentation`.
+- Segurança com JWT, `UserDetailsService` e configuração de CORS.
+- Regras de negócio dos services pendentes de implementação.
+- Frontend pendente de implementação.

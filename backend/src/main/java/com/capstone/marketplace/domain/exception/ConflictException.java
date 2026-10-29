@@ -5,7 +5,7 @@ import lombok.Getter;
 import java.util.List;
 
 /**
- * Lançada em situações de conflito (409): e-mail duplicado, estoque
+ * Lançada em situações de conflito: e-mail duplicado, estoque
  * insuficiente, preço alterado, chave de idempotência reutilizada, etc.
  */
 @Getter

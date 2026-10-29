@@ -1,7 +1,7 @@
 package com.capstone.marketplace.domain.exception;
 
 /**
- * Lançada quando a autenticação falha ou token é inválido/ausente (401).
+ * Lançada quando a autenticação falha ou o token é inválido/ausente.
  */
 public class UnauthorizedException extends BusinessException {
 

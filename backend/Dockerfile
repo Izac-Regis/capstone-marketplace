@@ -8,6 +8,9 @@ FROM eclipse-temurin:21-jdk-alpine AS build
 
 WORKDIR /app
 
+# Dependências necessárias para o Maven Wrapper (download e extração da distribuição)
+RUN apk add --no-cache unzip ca-certificates
+
 # Copiar Maven wrapper e configuração
 COPY .mvn/ .mvn/
 COPY mvnw pom.xml ./
