@@ -54,7 +54,8 @@ class UserControllerSecurityTest {
     void rejectsProtectedRouteWithoutToken() throws Exception {
         mockMvc.perform(get("/v1/users/me"))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"))
+                .andExpect(jsonPath("$.message").value("Token ausente, expirado ou inválido."));
     }
 
     @Test

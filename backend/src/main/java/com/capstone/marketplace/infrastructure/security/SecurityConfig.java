@@ -52,7 +52,7 @@ public class SecurityConfig {
                                     Instant.now(),
                                     request.getRequestURI()
                             );
-                            response.getOutputStream().println(objectMapper.writeValueAsString(errorResponse));
+                            response.getOutputStream().write(objectMapper.writeValueAsBytes(errorResponse));
                         })
                         .accessDeniedHandler((request, response, accessDeniedException) -> {
                             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
@@ -64,7 +64,7 @@ public class SecurityConfig {
                                     Instant.now(),
                                     request.getRequestURI()
                             );
-                            response.getOutputStream().println(objectMapper.writeValueAsString(errorResponse));
+                            response.getOutputStream().write(objectMapper.writeValueAsBytes(errorResponse));
                         })
                 )
                 .authorizeHttpRequests(auth -> auth
