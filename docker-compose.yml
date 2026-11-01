@@ -7,13 +7,16 @@ services:
   mongodb:
     image: mongo:7.0
     container_name: capstone-mongodb
+    hostname: mongodb
     restart: unless-stopped
     ports:
-      - "27017:27017"
+      - "${MONGO_HOST_PORT:-27018}:27017"
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:-admin}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-admin123}
       MONGO_INITDB_DATABASE: capstone_marketplace
+      MONGO_APP_USER: ${MONGO_APP_USER:-capstone_app}
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:-capstone_secret}
     volumes:
       - mongodb_data:/data/db
       - ./docker/mongodb/init:/docker-entrypoint-initdb.d:ro
@@ -21,7 +24,7 @@ services:
     command: ["mongod", "--replSet", "rs0", "--bind_ip_all", "--keyFile", "/dev/null"]
     entrypoint: >
       bash -c '
-        openssl rand -base64 756 > /tmp/mongo-keyfile &&
+        if [ ! -s /tmp/mongo-keyfile ]; then openssl rand -base64 756 > /tmp/mongo-keyfile; fi &&
         chmod 400 /tmp/mongo-keyfile &&
         chown 999:999 /tmp/mongo-keyfile &&
         exec docker-entrypoint.sh mongod --replSet rs0 --bind_ip_all --keyFile /tmp/mongo-keyfile

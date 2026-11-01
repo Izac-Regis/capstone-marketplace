@@ -75,7 +75,7 @@ As configurações principais estão em `src/main/resources/application.properti
 | --- | --- | --- |
 | `server.port` | `8080` | Porta HTTP |
 | `server.servlet.context-path` | `/api` | Prefixo de todos os endpoints |
-| `spring.data.mongodb.uri` | `mongodb://capstone_app:capstone_secret@localhost:27017/capstone_marketplace?authSource=capstone_marketplace&replicaSet=rs0` | Conexão com o MongoDB |
+| `spring.data.mongodb.uri` | `mongodb://capstone_app:capstone_secret@localhost:27018/capstone_marketplace?authSource=capstone_marketplace&replicaSet=rs0` | Conexão com o MongoDB |
 | `spring.data.mongodb.database` | `capstone_marketplace` | Nome do banco |
 | `app.jwt.secret` | valor de desenvolvimento | Segredo para assinatura dos tokens |
 | `app.jwt.expiration-ms` | `86400000` | Expiração do token (24h) |
