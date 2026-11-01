@@ -1,5 +1,6 @@
 package com.capstone.marketplace.infrastructure.security;
 
+import com.capstone.marketplace.application.port.TokenProvider;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
@@ -17,7 +18,7 @@ import java.util.List;
 
 @Slf4j
 @Component
-public class JwtTokenProvider {
+public class JwtTokenProvider implements TokenProvider {
 
     @Value("${app.jwt.secret:capstone-dev-secret-key-change-in-production-2024-must-be-very-long}")
     private String jwtSecret;
@@ -40,6 +41,7 @@ public class JwtTokenProvider {
         }
     }
 
+    @Override
     public String generateToken(String userId, String email, List<String> roles) {
         Date now = new Date();
         Date expiryDate = new Date(now.getTime() + jwtExpirationMs);
@@ -54,6 +56,7 @@ public class JwtTokenProvider {
                 .compact();
     }
 
+    @Override
     public Instant getExpirationInstant() {
         return Instant.now().plusMillis(jwtExpirationMs);
     }

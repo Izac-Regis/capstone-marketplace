@@ -7,6 +7,7 @@ import com.capstone.marketplace.application.service.OrderService;
 import com.capstone.marketplace.application.service.ProductService;
 import com.capstone.marketplace.application.service.ReviewService;
 import com.capstone.marketplace.application.port.IdGenerator;
+import com.capstone.marketplace.application.port.TokenProvider;
 import com.capstone.marketplace.application.service.UserService;
 import com.capstone.marketplace.application.usecase.AuthUseCase;
 import com.capstone.marketplace.application.usecase.CartUseCase;
@@ -24,8 +25,10 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 public class UseCaseConfig {
 
     @Bean
-    public AuthService authService() {
-        return new AuthService();
+    public AuthService authService(UserRepository userRepository,
+                                   PasswordEncoder passwordEncoder,
+                                   TokenProvider tokenProvider) {
+        return new AuthService(userRepository, passwordEncoder, tokenProvider);
     }
 
     @Bean
