@@ -6,6 +6,7 @@ import com.capstone.marketplace.application.service.FavoriteService;
 import com.capstone.marketplace.application.service.OrderService;
 import com.capstone.marketplace.application.service.ProductService;
 import com.capstone.marketplace.application.service.ReviewService;
+import com.capstone.marketplace.application.port.IdGenerator;
 import com.capstone.marketplace.application.service.UserService;
 import com.capstone.marketplace.application.usecase.AuthUseCase;
 import com.capstone.marketplace.application.usecase.CartUseCase;
@@ -14,8 +15,10 @@ import com.capstone.marketplace.application.usecase.OrderUseCase;
 import com.capstone.marketplace.application.usecase.ProductUseCase;
 import com.capstone.marketplace.application.usecase.ReviewUseCase;
 import com.capstone.marketplace.application.usecase.UserUseCase;
+import com.capstone.marketplace.domain.repository.UserRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 @Configuration
 public class UseCaseConfig {
@@ -31,8 +34,10 @@ public class UseCaseConfig {
     }
 
     @Bean
-    public UserService userService() {
-        return new UserService();
+    public UserService userService(UserRepository userRepository,
+                                   PasswordEncoder passwordEncoder,
+                                   IdGenerator idGenerator) {
+        return new UserService(userRepository, passwordEncoder, idGenerator);
     }
 
     @Bean
