@@ -76,26 +76,8 @@ export function AuthCard({ initialTab = "login" }: AuthCardProps) {
               <div>
                 <p className="text-xs font-medium text-slate-400">Hello again,</p>
                 <h2 className="text-lg font-bold text-slate-800">
-                  {loginVm.isChangingUser ? "Informe suas credenciais" : "Quinnbriar"}
+                  Informe suas credenciais
                 </h2>
-                {!loginVm.isChangingUser && (
-                  <button
-                    type="button"
-                    onClick={() => loginVm.setIsChangingUser(true)}
-                    className="text-[11px] font-medium text-brand-600 hover:underline"
-                  >
-                    Entrar com outro e-mail
-                  </button>
-                )}
-              </div>
-              <div className="relative h-12 w-12 overflow-hidden rounded-full border-2 border-white bg-slate-100 shadow-sm ring-2 ring-slate-100">
-                <Image
-                  src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80"
-                  alt="Avatar"
-                  fill
-                  className="object-cover"
-                  unoptimized
-                />
               </div>
             </div>
 

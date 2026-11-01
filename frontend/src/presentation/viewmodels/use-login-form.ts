@@ -11,7 +11,10 @@ import { useSession } from "./use-session";
 export function useLoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirect = searchParams.get("redirect") || "/";
+  const requestedRedirect = searchParams.get("redirect");
+  const redirect = requestedRedirect?.startsWith("/") && !requestedRedirect.startsWith("//")
+    ? requestedRedirect
+    : "/";
   const { login, isLoggingIn } = useSession();
 
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
