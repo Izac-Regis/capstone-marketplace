@@ -35,7 +35,7 @@ db.createCollection("users", {
       bsonType: "object",
       required: ["name", "email", "passwordHash", "roles", "status", "createdAt", "updatedAt"],
       properties: {
-        _id: { bsonType: "objectId" },
+        _id: { bsonType: ["string", "objectId"], description: "UUID string for new accounts; ObjectId for legacy records" },
         name: {
           bsonType: "string",
           minLength: 2,
@@ -108,7 +108,7 @@ db.createCollection("products", {
       properties: {
         _id: { bsonType: "objectId" },
         sellerId: {
-          bsonType: "objectId",
+          bsonType: ["string", "objectId"],
           description: "Referência ao vendedor (users._id)",
         },
         name: {
@@ -176,7 +176,7 @@ db.createCollection("favorites", {
       required: ["userId", "productId", "createdAt"],
       properties: {
         _id: { bsonType: "objectId" },
-        userId: { bsonType: "objectId" },
+        userId: { bsonType: ["string", "objectId"] },
         productId: { bsonType: "objectId" },
         createdAt: { bsonType: "date" },
       },
@@ -203,7 +203,7 @@ db.createCollection("carts", {
       properties: {
         _id: { bsonType: "objectId" },
         userId: {
-          bsonType: "objectId",
+          bsonType: ["string", "objectId"],
           description: "Dono do carrinho",
         },
         status: {
@@ -270,7 +270,7 @@ db.createCollection("orders", {
       properties: {
         _id: { bsonType: "objectId" },
         buyerId: {
-          bsonType: "objectId",
+          bsonType: ["string", "objectId"],
           description: "Comprador",
         },
         total: {
@@ -323,7 +323,7 @@ db.createCollection("order_items", {
           description: "Referência ao produto (snapshot)",
         },
         sellerId: {
-          bsonType: "objectId",
+          bsonType: ["string", "objectId"],
           description: "Vendedor no momento da compra",
         },
         productName: {
@@ -364,7 +364,7 @@ db.createCollection("payments", {
       properties: {
         _id: { bsonType: "objectId" },
         orderId: { bsonType: "objectId" },
-        buyerId: { bsonType: "objectId" },
+        buyerId: { bsonType: ["string", "objectId"] },
         amount: {
           bsonType: "decimal",
           description: "Valor pago (Decimal128)",
@@ -409,7 +409,7 @@ db.createCollection("reviews", {
           description: "Pedido que comprova a compra",
         },
         userId: {
-          bsonType: "objectId",
+          bsonType: ["string", "objectId"],
           description: "Comprador verificado",
         },
         rating: {
@@ -453,7 +453,7 @@ db.createCollection("review_votes", {
       properties: {
         _id: { bsonType: "objectId" },
         reviewId: { bsonType: "objectId" },
-        userId: { bsonType: "objectId" },
+        userId: { bsonType: ["string", "objectId"] },
         createdAt: { bsonType: "date" },
       },
     },
