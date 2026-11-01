@@ -21,11 +21,19 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const registerResponse = await backendFetch("/v1/users", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(parsed.data),
-  });
+  let registerResponse: Response;
+  try {
+    registerResponse = await backendFetch("/v1/users", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(parsed.data),
+    });
+  } catch {
+    return NextResponse.json(
+      { code: "UPSTREAM_UNAVAILABLE", message: "Backend indisponível. Tente novamente." },
+      { status: 502 },
+    );
+  }
 
   const registerBody: unknown = await registerResponse.json().catch(() => null);
 
@@ -36,11 +44,22 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const loginResponse = await backendFetch("/v1/auth/login", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email: parsed.data.email, password: parsed.data.password }),
-  });
+  let loginResponse: Response;
+  try {
+    loginResponse = await backendFetch("/v1/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: parsed.data.email, password: parsed.data.password }),
+    });
+  } catch {
+    return NextResponse.json(
+      {
+        code: "UPSTREAM_UNAVAILABLE",
+        message: "Conta criada, mas não foi possível autenticar automaticamente. Faça login.",
+      },
+      { status: 502 },
+    );
+  }
 
   const loginBody: unknown = await loginResponse.json().catch(() => null);
 

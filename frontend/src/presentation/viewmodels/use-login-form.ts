@@ -16,12 +16,12 @@ export function useLoginForm() {
 
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
-  const [isChangingUser, setIsChangingUser] = useState(false);
+  const [isChangingUser, setIsChangingUser] = useState(true);
 
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
-      email: "quinnbriar@exemplo.com",
+      email: "",
       password: "",
     },
   });
