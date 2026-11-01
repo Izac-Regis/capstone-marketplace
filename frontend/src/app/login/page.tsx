@@ -1,20 +1,16 @@
 import type { Metadata } from "next";
-import { PlaceholderPage } from "@/presentation/views/common/placeholder-page";
+import { Suspense } from "react";
+import { AuthCard } from "@/presentation/views/auth/auth-card";
 
-export const metadata: Metadata = { title: "Entrar" };
+export const metadata: Metadata = {
+  title: "Login · Qatu",
+  description: "Acesse sua conta.",
+};
 
 export default function LoginPage() {
   return (
-    <PlaceholderPage
-      title="Entrar"
-      route="/login"
-      description="Página de autenticação. O core de sessão (BFF + cookie httpOnly) já existe; falta a View e o ViewModel do formulário."
-      checklist={[
-        "Criar o ViewModel use-login-form com react-hook-form + loginSchema.",
-        "Chamar container.auth.login e tratar os erros com getErrorMessage.",
-        "Redirecionar para o parâmetro ?redirect= após o login.",
-        "Exibir link para /register.",
-      ]}
-    />
+    <Suspense fallback={<div className="h-[480px] w-full max-w-[420px] animate-pulse rounded-[32px] bg-white shadow-xl" />}>
+      <AuthCard initialTab="login" />
+    </Suspense>
   );
 }

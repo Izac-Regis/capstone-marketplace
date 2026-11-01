@@ -1,20 +1,16 @@
 import type { Metadata } from "next";
-import { PlaceholderPage } from "@/presentation/views/common/placeholder-page";
+import { Suspense } from "react";
+import { AuthCard } from "@/presentation/views/auth/auth-card";
 
-export const metadata: Metadata = { title: "Criar conta" };
+export const metadata: Metadata = {
+  title: "Sign Up · Qatu",
+  description: "Crie sua conta.",
+};
 
 export default function RegisterPage() {
   return (
-    <PlaceholderPage
-      title="Criar conta"
-      route="/register"
-      description="Cadastro de consumidor. O backend cria o usuário com papel CONSUMER e o BFF já faz login automático."
-      checklist={[
-        "Criar o ViewModel use-register-form com react-hook-form + registerSchema.",
-        "Chamar container.auth.register (POST /api/auth/register).",
-        "Redirecionar para a home ou para ?redirect= após o cadastro.",
-        "Tratar e-mail duplicado (409) com mensagem amigável.",
-      ]}
-    />
+    <Suspense fallback={<div className="h-[480px] w-full max-w-[420px] animate-pulse rounded-[32px] bg-white shadow-xl" />}>
+      <AuthCard initialTab="signup" />
+    </Suspense>
   );
 }
