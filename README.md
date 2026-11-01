@@ -2,9 +2,10 @@
 
 Plataforma de e-commerce multi-vendedor com backend em **Spring Boot + MongoDB**, organizada segundo os princípios de **Clean Architecture**.
 
-> **Status:** o backend foi refatorado para Clean Architecture. As regras de negócio dos services ainda são stubs (`UnsupportedOperationException`). O frontend ainda não possui aplicação implementada.
+> **Status:** o backend foi refatorado para Clean Architecture. As regras de negócio dos services ainda são stubs (`UnsupportedOperationException`). O frontend possui a estrutura base (Clean Architecture + MVVM), mas as telas ainda são placeholders.
 
 > Documentação específica do backend: [`backend/README.md`](backend/README.md).
+> Documentação específica do frontend: [`frontend/README.md`](frontend/README.md).
 
 ## Stack
 
@@ -16,7 +17,7 @@ Plataforma de e-commerce multi-vendedor com backend em **Spring Boot + MongoDB**
 - **Springdoc OpenAPI** (Swagger UI)
 - **Actuator** (health, info e metrics)
 - **Docker** e **Docker Compose**
-- **Next.js** (apenas estrutura inicial do frontend)
+- **Next.js 16 + TypeScript** (estrutura base do frontend com Clean Architecture e MVVM)
 
 ## Arquitetura
 
@@ -75,7 +76,7 @@ Os DTOs de `presentation` são records com validação e nomes do contrato HTTP;
    docker compose up -d --build mongodb backend mongo-express
    ```
 
-   O frontend ainda não está implementado, por isso não é necessário subir o serviço `frontend`.
+   O serviço `frontend` está definido no Compose, mas as telas ainda são placeholders. Para subir também o frontend, use `docker compose up -d --build backend frontend`.
 
 4. Acesse:
 
@@ -123,6 +124,35 @@ Os DTOs de `presentation` são records com validação e nomes do contrato HTTP;
    Se o Java padrão não for 21, configure `JAVA_HOME` antes de executar.
 
 > O arquivo `.env` é carregado automaticamente pelo Docker Compose. Ao rodar o backend localmente, use as variáveis de ambiente do sistema ou os valores padrão de `application.properties`.
+
+### Frontend local
+
+1. Instale as dependências e configure o ambiente:
+
+   ```bash
+   cd frontend
+   cp .env.example .env.local
+   npm install
+   ```
+
+2. Suba o servidor de desenvolvimento:
+
+   ```bash
+   npm run dev
+   ```
+
+   O frontend fica em `http://localhost:3000` e consome a API em `http://localhost:8080/api`.
+
+3. Para validar a estrutura base:
+
+   ```bash
+   npm run typecheck
+   npm run lint
+   npm run test
+   npm run build
+   ```
+
+> As telas ainda são placeholders. O guia de arquitetura, autenticação e passo a passo para implementar features está em [`frontend/README.md`](frontend/README.md).
 
 ## Build e testes
 
@@ -234,7 +264,7 @@ Todos os endpoints são prefixados por `/api`.
 ├── docker/
 │   └── mongodb/
 │       └── init/         # Script de inicialização do MongoDB
-├── frontend/             # Estrutura inicial do frontend (pendente)
+├── frontend/             # Next.js + TypeScript (estrutura base; telas pendentes)
 ├── docker-compose.yml
 ├── .env.example
 └── README.md
@@ -247,4 +277,5 @@ Todos os endpoints são prefixados por `/api`.
 - Controllers, DTOs de apresentação com validação, mappers e tratamento global centralizado de exceções em `presentation`.
 - Segurança com JWT, `UserDetailsService` e configuração de CORS.
 - Regras de negócio dos services pendentes de implementação.
-- Frontend pendente de implementação.
+- Frontend com estrutura base em Clean Architecture + MVVM (contratos, adapters HTTP, BFF de autenticação com cookie `httpOnly`, providers e rotas reservadas).
+- Telas, ViewModels e regras de UI do frontend pendentes de implementação.
