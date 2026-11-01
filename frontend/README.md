@@ -33,7 +33,7 @@ Estrutura base do frontend em **Next.js 16 (App Router) + TypeScript**, organiza
 
 ---
 
-## 2. Como rodar
+## 2. Como rodar o projeto
 
 Pré-requisitos: Node.js 20.9+ e o backend rodando em `http://localhost:8080/api`.
 
