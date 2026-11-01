@@ -9,6 +9,7 @@ import com.capstone.marketplace.infrastructure.security.JwtAuthenticationFilter;
 import com.capstone.marketplace.infrastructure.security.JwtTokenProvider;
 import com.capstone.marketplace.infrastructure.security.SecurityConfig;
 import com.capstone.marketplace.infrastructure.security.UserPrincipal;
+import com.capstone.marketplace.presentation.exception.GlobalExceptionHandler;
 import com.capstone.marketplace.presentation.dto.user.UserRegisterRequest;
 import com.capstone.marketplace.presentation.dto.user.UserResponse;
 import com.capstone.marketplace.presentation.mapper.UserWebMapper;
@@ -24,6 +25,7 @@ import java.time.Instant;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -31,7 +33,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(controllers = UserController.class)
-@ContextConfiguration(classes = {UserController.class, SecurityConfig.class, JwtAuthenticationFilter.class})
+@ContextConfiguration(classes = {UserController.class, SecurityConfig.class, JwtAuthenticationFilter.class, GlobalExceptionHandler.class})
 class UserControllerSecurityTest {
 
     @Autowired
@@ -126,6 +128,23 @@ class UserControllerSecurityTest {
                                 """))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value("id-1"));
+    }
+
+    @Test
+    void rejectsInvalidRegistrationPayloadBeforeCallingUseCase() throws Exception {
+        mockMvc.perform(post("/v1/users")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "name": "G",
+                                  "email": "not-an-email",
+                                  "password": "123"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+
+        verifyNoInteractions(userUseCase);
     }
 
     private User activeUser() {
