@@ -1,5 +1,7 @@
 package com.capstone.marketplace.config;
 
+import com.capstone.marketplace.application.port.PasswordHasher;
+import com.capstone.marketplace.application.port.TokenIssuer;
 import com.capstone.marketplace.application.service.AuthService;
 import com.capstone.marketplace.application.service.CartService;
 import com.capstone.marketplace.application.service.FavoriteService;
@@ -14,6 +16,7 @@ import com.capstone.marketplace.application.usecase.OrderUseCase;
 import com.capstone.marketplace.application.usecase.ProductUseCase;
 import com.capstone.marketplace.application.usecase.ReviewUseCase;
 import com.capstone.marketplace.application.usecase.UserUseCase;
+import com.capstone.marketplace.domain.repository.UserRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -21,8 +24,8 @@ import org.springframework.context.annotation.Configuration;
 public class UseCaseConfig {
 
     @Bean
-    public AuthService authService() {
-        return new AuthService();
+    public AuthService authService(UserRepository userRepository, PasswordHasher passwordHasher, TokenIssuer tokenIssuer) {
+        return new AuthService(userRepository, passwordHasher, tokenIssuer);
     }
 
     @Bean
@@ -31,8 +34,8 @@ public class UseCaseConfig {
     }
 
     @Bean
-    public UserService userService() {
-        return new UserService();
+    public UserService userService(UserRepository userRepository, PasswordHasher passwordHasher) {
+        return new UserService(userRepository, passwordHasher);
     }
 
     @Bean

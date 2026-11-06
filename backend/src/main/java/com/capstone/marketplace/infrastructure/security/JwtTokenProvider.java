@@ -1,5 +1,7 @@
 package com.capstone.marketplace.infrastructure.security;
 
+import com.capstone.marketplace.application.port.TokenIssuer;
+import com.capstone.marketplace.domain.model.User;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
@@ -17,7 +19,7 @@ import java.util.List;
 
 @Slf4j
 @Component
-public class JwtTokenProvider {
+public class JwtTokenProvider implements TokenIssuer {
 
     @Value("${app.jwt.secret:capstone-dev-secret-key-change-in-production-2024-must-be-very-long}")
     private String jwtSecret;
@@ -42,16 +44,19 @@ public class JwtTokenProvider {
 
     public String generateToken(String userId, String email, List<String> roles) {
         Date now = new Date();
+        return buildToken(userId, email, roles, now, new Date(now.getTime() + jwtExpirationMs));
+    }
+
+    @Override
+    public IssuedToken issue(User user) {
+        List<String> roles = user.getRoles() == null
+                ? List.of()
+                : user.getRoles().stream().map(Enum::name).toList();
+        Date now = new Date();
         Date expiryDate = new Date(now.getTime() + jwtExpirationMs);
 
-        return Jwts.builder()
-                .subject(userId)
-                .claim("email", email)
-                .claim("roles", roles)
-                .issuedAt(now)
-                .expiration(expiryDate)
-                .signWith(key)
-                .compact();
+        String token = buildToken(user.getId(), user.getEmail(), roles, now, expiryDate);
+        return new IssuedToken(token, expiryDate.toInstant());
     }
 
     public Instant getExpirationInstant() {
@@ -78,5 +83,16 @@ public class JwtTokenProvider {
             log.warn("Invalid JWT token: {}", ex.getMessage());
             return false;
         }
+    }
+
+    private String buildToken(String userId, String email, List<String> roles, Date issuedAt, Date expiration) {
+        return Jwts.builder()
+                .subject(userId)
+                .claim("email", email)
+                .claim("roles", roles)
+                .issuedAt(issuedAt)
+                .expiration(expiration)
+                .signWith(key)
+                .compact();
     }
 }

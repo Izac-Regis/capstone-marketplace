@@ -1,0 +1,126 @@
+package com.capstone.marketplace.application.service;
+
+import com.capstone.marketplace.application.dto.user.RegisterUserCommand;
+import com.capstone.marketplace.application.dto.user.UserResult;
+import com.capstone.marketplace.application.port.PasswordHasher;
+import com.capstone.marketplace.domain.exception.ConflictException;
+import com.capstone.marketplace.domain.exception.ResourceNotFoundException;
+import com.capstone.marketplace.domain.model.User;
+import com.capstone.marketplace.domain.repository.UserRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class UserServiceTest {
+
+    private static final Instant FIXED_NOW = Instant.parse("2026-01-15T12:00:00Z");
+
+    @Mock
+    private UserRepository userRepository;
+
+    @Mock
+    private PasswordHasher passwordHasher;
+
+    private UserService userService;
+
+    @BeforeEach
+    void setUp() {
+        Clock clock = Clock.fixed(FIXED_NOW, ZoneOffset.UTC);
+        userService = new UserService(userRepository, passwordHasher, clock);
+    }
+
+    @Test
+    @DisplayName("Deve cadastrar usuário com papel CONSUMER, status ACTIVE, e-mail normalizado e senha com hash")
+    void registerShouldCreateActiveConsumerWithHashedPassword() {
+        RegisterUserCommand command = new RegisterUserCommand("  Maria Silva  ", "  Maria.Silva@Example.COM ", "senha123");
+        when(userRepository.existsByEmailIgnoreCase("maria.silva@example.com")).thenReturn(false);
+        when(passwordHasher.hash("senha123")).thenReturn("$2a$10$hashed");
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> {
+            User u = inv.getArgument(0);
+            u.setId("user-1");
+            return u;
+        });
+
+        UserResult result = userService.register(command);
+
+        assertEquals("user-1", result.id());
+        assertEquals("Maria Silva", result.name());
+        assertEquals("maria.silva@example.com", result.email());
+        assertEquals("CONSUMER", result.role());
+        assertEquals(FIXED_NOW, result.createdAt());
+
+        ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).save(captor.capture());
+        User saved = captor.getValue();
+        assertEquals("$2a$10$hashed", saved.getPasswordHash());
+        assertNotEquals("senha123", saved.getPasswordHash());
+        assertEquals(List.of(User.Role.CONSUMER), saved.getRoles());
+        assertEquals(User.UserStatus.ACTIVE, saved.getStatus());
+        assertEquals(FIXED_NOW, saved.getCreatedAt());
+    }
+
+    @Test
+    @DisplayName("Deve lançar ConflictException (EMAIL_ALREADY_EXISTS) quando e-mail já estiver cadastrado")
+    void registerShouldThrowConflictWhenEmailAlreadyExists() {
+        RegisterUserCommand command = new RegisterUserCommand("João", "joao@example.com", "senha123");
+        when(userRepository.existsByEmailIgnoreCase("joao@example.com")).thenReturn(true);
+
+        ConflictException ex = assertThrows(ConflictException.class, () -> userService.register(command));
+
+        assertEquals("EMAIL_ALREADY_EXISTS", ex.getCode());
+        verify(userRepository, never()).save(any());
+        verify(passwordHasher, never()).hash(any());
+    }
+
+    @Test
+    @DisplayName("Deve retornar perfil do usuário quando encontrado e priorizar papel SELLER quando presente")
+    void getProfileShouldReturnUserAndPreferSellerRole() {
+        User seller = User.builder()
+                .id("user-2")
+                .name("Loja X")
+                .email("loja@example.com")
+                .roles(List.of(User.Role.CONSUMER, User.Role.SELLER))
+                .status(User.UserStatus.ACTIVE)
+                .createdAt(FIXED_NOW)
+                .build();
+        when(userRepository.findById("user-2")).thenReturn(Optional.of(seller));
+
+        UserResult result = userService.getProfile("user-2");
+
+        assertEquals("user-2", result.id());
+        assertEquals("SELLER", result.role());
+    }
+
+    @Test
+    @DisplayName("Deve lançar ResourceNotFoundException (USER_NOT_FOUND) quando usuário não existir")
+    void getProfileShouldThrowNotFoundWhenMissing() {
+        when(userRepository.findById("inexistente")).thenReturn(Optional.empty());
+
+        ResourceNotFoundException ex = assertThrows(
+                ResourceNotFoundException.class,
+                () -> userService.getProfile("inexistente")
+        );
+
+        assertEquals("USER_NOT_FOUND", ex.getCode());
+    }
+}
+
