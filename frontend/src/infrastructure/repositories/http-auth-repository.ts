@@ -30,10 +30,10 @@ export class HttpAuthRepository implements AuthRepository {
   }
 
   updateProfile(input: UpdateProfileInput): Promise<User> {
-    return this.http.patch<User>("/v1/users/me", { body: input });
+    return this.http.patch<User>("/api/proxy/v1/users/me", { body: input });
   }
 
   updatePassword(input: UpdatePasswordInput): Promise<User> {
-    return this.http.patch<User>("/v1/users/me/password", { body: input });
+    return this.http.patch<User>("/api/proxy/v1/users/me/password", { body: input });
   }
 }

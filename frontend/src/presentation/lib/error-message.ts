@@ -7,7 +7,7 @@ export function getErrorMessage(error: unknown): string {
 
   switch (error.kind) {
     case "unauthorized":
-      return "Sua sessão expirou. Entre novamente.";
+      return error.message || "Sua sessão expirou. Entre novamente.";
     case "forbidden":
       return "Você não tem permissão para esta ação.";
     case "not-found":

@@ -21,11 +21,19 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const backendResponse = await backendFetch("/v1/auth/login", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(parsed.data),
-  });
+  let backendResponse: Response;
+  try {
+    backendResponse = await backendFetch("/v1/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(parsed.data),
+    });
+  } catch {
+    return NextResponse.json(
+      { code: "UPSTREAM_UNAVAILABLE", message: "Backend indisponível. Tente novamente." },
+      { status: 502 },
+    );
+  }
 
   const body: unknown = await backendResponse.json().catch(() => null);
 
