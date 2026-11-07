@@ -1,0 +1,1552 @@
+{
+  "info": {
+    "_postman_id": "5f2c1e9a-7b3d-4c8e-9a1f-2d6b8c4e0a11",
+    "name": "Capstone Marketplace API",
+    "description": "Colecao completa dos endpoints do Capstone Marketplace. Fonte canonica: este arquivo e gerado por docs/api/scripts/generate-collections.mjs. Consulte docs/api/README.md para seed do vendedor e ordem de execucao.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "00 - Preparacao e Auth",
+      "description": "Cadastro do comprador e login dos usuarios comprador e vendedor. Captura os tokens usados nas demais pastas.",
+      "item": [
+        {
+          "name": "Cadastrar comprador",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/users"
+            },
+            "description": "Publico. Gera e-mail unico por execucao e salva buyerId. O cadastro sempre cria papel CONSUMER. Executar antes dos logins.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{buyerName}}\",\n  \"email\": \"{{buyerEmail}}\",\n  \"password\": \"{{buyerPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const runId = Date.now().toString();",
+                  "pm.environment.set(\"runId\", runId);",
+                  "pm.environment.set(\"buyerEmail\", \"buyer+\" + runId + \"@example.com\");",
+                  "pm.environment.set(\"productName\", \"Produto \" + runId);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Usuario criado como CONSUMER\", function () {",
+                  "  pm.expect(json.id).to.be.a(\"string\");",
+                  "  pm.expect(json.role).to.eql(\"CONSUMER\");",
+                  "});",
+                  "pm.environment.set(\"buyerId\", json.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login comprador",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/auth/login"
+            },
+            "description": "Publico. Salva buyerToken e buyerId nas variaveis.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{buyerEmail}}\",\n  \"password\": \"{{buyerPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Token Bearer retornado\", function () {",
+                  "  pm.expect(json.token).to.be.a(\"string\");",
+                  "  pm.expect(json.token.length).to.be.greaterThan(0);",
+                  "  pm.expect(json.tipoToken).to.eql(\"Bearer\");",
+                  "  pm.expect(json.expiresIn).to.be.a(\"string\");",
+                  "  pm.expect(json.user).to.be.an(\"object\");",
+                  "});",
+                  "pm.environment.set(\"buyerToken\", json.token);",
+                  "if (json.user && json.user.id) {",
+                  "  pm.environment.set(\"buyerId\", json.user.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login vendedor",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/auth/login"
+            },
+            "description": "Publico. Requer um usuario com papel SELLER previamente semeado. Salva sellerToken e sellerId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{sellerEmail}}\",\n  \"password\": \"{{sellerPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Token Bearer retornado\", function () {",
+                  "  pm.expect(json.token).to.be.a(\"string\");",
+                  "  pm.expect(json.token.length).to.be.greaterThan(0);",
+                  "  pm.expect(json.tipoToken).to.eql(\"Bearer\");",
+                  "  pm.expect(json.expiresIn).to.be.a(\"string\");",
+                  "  pm.expect(json.user).to.be.an(\"object\");",
+                  "});",
+                  "pm.environment.set(\"sellerToken\", json.token);",
+                  "if (json.user && json.user.id) {",
+                  "  pm.environment.set(\"sellerId\", json.user.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "01 - Usuarios",
+      "description": "Manutencao do perfil do usuario autenticado.",
+      "item": [
+        {
+          "name": "Meu perfil",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/users/me"
+            },
+            "description": "Autenticado. Consulta o perfil do comprador."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Perfil do comprador autenticado\", function () {",
+                  "  pm.expect(json.email).to.eql(pm.variables.get(\"buyerEmail\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Atualizar perfil",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/users/me"
+            },
+            "description": "Autenticado. Atualiza o nome do comprador.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Comprador Atualizado\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Nome atualizado\", function () {",
+                  "  pm.expect(pm.response.json().name).to.eql(\"Comprador Atualizado\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Atualizar senha",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/users/me/password"
+            },
+            "description": "Autenticado. Altera a senha do comprador. Executar de forma consciente: se rodar Login sem Cadastrar depois, use a senha nova.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"NovaSenha@123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 - Produtos",
+      "description": "Catalogo publico e gestao de produtos pelo vendedor autenticado.",
+      "item": [
+        {
+          "name": "Listar/buscar produtos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/products?search=&sellerId={{sellerId}}&page={{page}}&size={{size}}&sort=name,asc",
+              "query": [
+                {
+                  "key": "search",
+                  "value": "",
+                  "description": "Busca textual"
+                },
+                {
+                  "key": "sellerId",
+                  "value": "{{sellerId}}",
+                  "description": "Filtro por vendedor"
+                },
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "Pagina (inicia em 0)"
+                },
+                {
+                  "key": "size",
+                  "value": "{{size}}",
+                  "description": "Tamanho da pagina (max 100)"
+                },
+                {
+                  "key": "sort",
+                  "value": "name,asc",
+                  "description": "Ordenacao"
+                }
+              ]
+            },
+            "description": "Publico. Lista produtos ativos com estoque maior que zero.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Resposta paginada\", function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.have.property(\"content\");",
+                  "  pm.expect(json).to.have.property(\"currentPage\");",
+                  "  pm.expect(json).to.have.property(\"pageSize\");",
+                  "  pm.expect(json).to.have.property(\"totalPages\");",
+                  "  pm.expect(json).to.have.property(\"totalElements\");",
+                  "});",
+                  "const json = pm.response.json();",
+                  "if (!pm.variables.get(\"productId\") && json.content && json.content.length) {",
+                  "  pm.environment.set(\"productId\", json.content[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Detalhar produto",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/products/{{productId}}"
+            },
+            "description": "Publico. Detalha o produto criado na pasta anterior.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar produto",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/products"
+            },
+            "description": "Requer SELLER. Salva productId e sellerId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{productName}}\",\n  \"description\": \"Produto de teste\",\n  \"price\": 99.9,\n  \"stock\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{sellerToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Produto criado\", function () {",
+                  "  pm.expect(json.id).to.be.a(\"string\");",
+                  "  pm.expect(json.sellerId).to.be.a(\"string\");",
+                  "});",
+                  "pm.environment.set(\"productId\", json.id);",
+                  "pm.environment.set(\"sellerId\", json.sellerId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Substituir produto (PUT)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/products/{{productId}}"
+            },
+            "description": "Requer SELLER. Substitui todos os campos comerciais.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{productName}} atualizado\",\n  \"description\": \"Produto de teste atualizado\",\n  \"price\": 89.9,\n  \"stock\": 8,\n  \"isActive\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{sellerToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Produto substituido\", function () {",
+                  "  pm.expect(pm.response.json().isActive).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Atualizar parcial (PATCH)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/products/{{productId}}"
+            },
+            "description": "Requer SELLER. Atualiza apenas o preco.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"price\": 79.9\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{sellerToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 - Favoritos",
+      "description": "Produtos favoritos do comprador autenticado.",
+      "item": [
+        {
+          "name": "Listar favoritos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/users/me/favorites?page={{page}}&size={{size}}",
+              "query": [
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "Pagina (inicia em 0)"
+                },
+                {
+                  "key": "size",
+                  "value": "{{size}}",
+                  "description": "Tamanho da pagina (max 100)"
+                }
+              ]
+            },
+            "description": "Autenticado. Lista favoritos com paginacao."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Resposta paginada\", function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.have.property(\"content\");",
+                  "  pm.expect(json).to.have.property(\"currentPage\");",
+                  "  pm.expect(json).to.have.property(\"pageSize\");",
+                  "  pm.expect(json).to.have.property(\"totalPages\");",
+                  "  pm.expect(json).to.have.property(\"totalElements\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Favoritar produto",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/users/me/favorites/{{productId}}"
+            },
+            "description": "Autenticado e idempotente."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", function () {",
+                  "  pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 - Carrinho",
+      "description": "Carrinho do comprador autenticado. O DELETE fica na pasta 08 - Cleanup.",
+      "item": [
+        {
+          "name": "Consultar carrinho",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/cart"
+            },
+            "description": "Autenticado. Retorna o carrinho ativo."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Carrinho retornado\", function () {",
+                  "  pm.expect(pm.response.json()).to.have.property(\"items\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Adicionar/incrementar item",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/cart/items"
+            },
+            "description": "Autenticado. Adiciona item ou incrementa a quantidade.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": \"{{productId}}\",\n  \"quantity\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Definir quantidade",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/cart/items/{{productId}}"
+            },
+            "description": "Autenticado. Define a quantidade final do item.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 - Pedidos",
+      "description": "Checkout simulado e consulta de pedidos do comprador e do vendedor.",
+      "item": [
+        {
+          "name": "Checkout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/orders/checkout"
+            },
+            "description": "Autenticado. Exige itens no carrinho. Salva orderId. Retorna 201.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"paymentMethod\": \"{{paymentMethod}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Pedido confirmado\", function () {",
+                  "  pm.expect(json.id).to.be.a(\"string\");",
+                  "  pm.expect(json.requestStatus).to.be.a(\"string\");",
+                  "  pm.expect(json.paymentStatus).to.be.a(\"string\");",
+                  "  pm.expect(json.items).to.be.an(\"array\");",
+                  "});",
+                  "pm.environment.set(\"orderId\", json.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Historico do comprador",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/orders?page={{page}}&size={{size}}",
+              "query": [
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "Pagina (inicia em 0)"
+                },
+                {
+                  "key": "size",
+                  "value": "{{size}}",
+                  "description": "Tamanho da pagina (max 100)"
+                }
+              ]
+            },
+            "description": "Autenticado. Lista pedidos do comprador com paginacao."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Resposta paginada\", function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.have.property(\"content\");",
+                  "  pm.expect(json).to.have.property(\"currentPage\");",
+                  "  pm.expect(json).to.have.property(\"pageSize\");",
+                  "  pm.expect(json).to.have.property(\"totalPages\");",
+                  "  pm.expect(json).to.have.property(\"totalElements\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Detalhar pedido",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/orders/{{orderId}}"
+            },
+            "description": "Autenticado. Detalha o pedido criado no checkout."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pedidos do vendedor",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/orders/seller?page={{page}}&size={{size}}",
+              "query": [
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "Pagina (inicia em 0)"
+                },
+                {
+                  "key": "size",
+                  "value": "{{size}}",
+                  "description": "Tamanho da pagina (max 100)"
+                }
+              ]
+            },
+            "description": "Requer SELLER. Lista pedidos contendo itens do vendedor.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{sellerToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Resposta paginada\", function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.have.property(\"content\");",
+                  "  pm.expect(json).to.have.property(\"currentPage\");",
+                  "  pm.expect(json).to.have.property(\"pageSize\");",
+                  "  pm.expect(json).to.have.property(\"totalPages\");",
+                  "  pm.expect(json).to.have.property(\"totalElements\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06 - Avaliacoes",
+      "description": "Avaliacoes publicas e votos de relevancia do comprador autenticado.",
+      "item": [
+        {
+          "name": "Listar avaliacoes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/products/{{productId}}/reviews?page={{page}}&size={{size}}",
+              "query": [
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "Pagina (inicia em 0)"
+                },
+                {
+                  "key": "size",
+                  "value": "{{size}}",
+                  "description": "Tamanho da pagina (max 100)"
+                }
+              ]
+            },
+            "description": "Publico. Lista avaliacoes do produto com paginacao.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Resposta paginada\", function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.have.property(\"content\");",
+                  "  pm.expect(json).to.have.property(\"currentPage\");",
+                  "  pm.expect(json).to.have.property(\"pageSize\");",
+                  "  pm.expect(json).to.have.property(\"totalPages\");",
+                  "  pm.expect(json).to.have.property(\"totalElements\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Publicar avaliacao",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/products/{{productId}}/reviews"
+            },
+            "description": "Autenticado. Requer pedido confirmado do comprador para o produto. Salva reviewId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nota\": 5,\n  \"comment\": \"Otimo produto\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Avaliacao criada\", function () {",
+                  "  pm.expect(json.id).to.be.a(\"string\");",
+                  "  pm.expect(json.rate).to.be.a(\"number\");",
+                  "});",
+                  "pm.environment.set(\"reviewId\", json.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Marcar como relevante",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/reviews/{{reviewId}}/relevance"
+            },
+            "description": "Autenticado e idempotente."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", function () {",
+                  "  pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "07 - Cenarios negativos",
+      "description": "Contratos de erro: autenticacao, autorizacao, validacao e conflito.",
+      "item": [
+        {
+          "name": "Sem token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/cart"
+            },
+            "description": "Espera 401 e corpo de erro padronizado.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", function () {",
+                  "  pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"Erro padronizado\", function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.have.property(\"code\");",
+                  "  pm.expect(json).to.have.property(\"message\");",
+                  "  pm.expect(json).to.have.property(\"timestamp\");",
+                  "  pm.expect(json).to.have.property(\"path\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Token invalido",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/users/me"
+            },
+            "description": "Espera 401 e corpo de erro padronizado.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{invalidToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", function () {",
+                  "  pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"Erro padronizado\", function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.have.property(\"code\");",
+                  "  pm.expect(json).to.have.property(\"message\");",
+                  "  pm.expect(json).to.have.property(\"timestamp\");",
+                  "  pm.expect(json).to.have.property(\"path\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consumer em rota de vendedor",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/products"
+            },
+            "description": "Espera 403 ao tentar criar produto com token de CONSUMER.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Produto proibido\",\n  \"price\": 10,\n  \"stock\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", function () {",
+                  "  pm.response.to.have.status(403);",
+                  "});",
+                  "pm.test(\"Erro padronizado\", function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.have.property(\"code\");",
+                  "  pm.expect(json).to.have.property(\"message\");",
+                  "  pm.expect(json).to.have.property(\"timestamp\");",
+                  "  pm.expect(json).to.have.property(\"path\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Produto inexistente",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/products/produto-inexistente"
+            },
+            "description": "Espera 404 apos a implementacao do ProductService.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", function () {",
+                  "  pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"Erro padronizado\", function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.have.property(\"code\");",
+                  "  pm.expect(json).to.have.property(\"message\");",
+                  "  pm.expect(json).to.have.property(\"timestamp\");",
+                  "  pm.expect(json).to.have.property(\"path\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E-mail duplicado",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/users"
+            },
+            "description": "Espera 409 usando o e-mail cadastrado na pasta 01.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Duplicado\",\n  \"email\": \"{{buyerEmail}}\",\n  \"password\": \"{{buyerPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", function () {",
+                  "  pm.response.to.have.status(409);",
+                  "});",
+                  "pm.test(\"Erro padronizado\", function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.have.property(\"code\");",
+                  "  pm.expect(json).to.have.property(\"message\");",
+                  "  pm.expect(json).to.have.property(\"timestamp\");",
+                  "  pm.expect(json).to.have.property(\"path\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Payload invalido",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/users"
+            },
+            "description": "Espera 400 VALIDATION_ERROR.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"A\",\n  \"email\": \"invalido\",\n  \"password\": \"123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Erro de validacao\", function () {",
+                  "  pm.expect(json.code).to.eql(\"VALIDATION_ERROR\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "08 - Cleanup",
+      "description": "Requisicoes destrutivas ao final da execucao: removem itens, favoritos, relevancia e inativam o produto.",
+      "item": [
+        {
+          "name": "Remover item do carrinho",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/cart/items/{{productId}}"
+            },
+            "description": "Autenticado. Espera 204."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", function () {",
+                  "  pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Remover favorito",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/users/me/favorites/{{productId}}"
+            },
+            "description": "Autenticado. Espera 204."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", function () {",
+                  "  pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Remover relevancia",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/reviews/{{reviewId}}/relevance"
+            },
+            "description": "Autenticado. Espera 204."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", function () {",
+                  "  pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Inativar produto",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/products/{{productId}}"
+            },
+            "description": "Requer SELLER. Espera 200 com isActive false.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isActive\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{sellerToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Produto inativado\", function () {",
+                  "  pm.expect(pm.response.json().isActive).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{buyerToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080/api",
+      "type": "string"
+    },
+    {
+      "key": "buyerName",
+      "value": "Comprador Teste",
+      "type": "string"
+    },
+    {
+      "key": "buyerEmail",
+      "value": "buyer@example.com",
+      "type": "string"
+    },
+    {
+      "key": "buyerPassword",
+      "value": "Senha@123",
+      "type": "string"
+    },
+    {
+      "key": "sellerName",
+      "value": "Vendedor Teste",
+      "type": "string"
+    },
+    {
+      "key": "sellerEmail",
+      "value": "seller@example.com",
+      "type": "string"
+    },
+    {
+      "key": "sellerPassword",
+      "value": "Senha@123",
+      "type": "string"
+    },
+    {
+      "key": "buyerToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "sellerToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "buyerId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "sellerId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "productId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "reviewId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "orderId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "runId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "productName",
+      "value": "Produto Teste",
+      "type": "string"
+    },
+    {
+      "key": "page",
+      "value": "0",
+      "type": "string"
+    },
+    {
+      "key": "size",
+      "value": "20",
+      "type": "string"
+    },
+    {
+      "key": "paymentMethod",
+      "value": "CARTAO_CREDITO_MOCK",
+      "type": "string"
+    },
+    {
+      "key": "invalidToken",
+      "value": "token-invalido",
+      "type": "string"
+    }
+  ]
+}

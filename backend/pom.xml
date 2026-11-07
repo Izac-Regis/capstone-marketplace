@@ -34,6 +34,8 @@
         <jjwt.version>0.12.6</jjwt.version>
         <springdoc.version>2.7.0</springdoc.version>
         <mapstruct.version>1.6.3</mapstruct.version>
+        <byte-buddy.version>1.18.7</byte-buddy.version>
+        <lombok.version>1.18.42</lombok.version>
     </properties>
 
     <!-- ═══════════════════════════════════════════════ -->

@@ -20,3 +20,14 @@ export const registerSchema = z.object({
 });
 
 export type RegisterFormValues = z.infer<typeof registerSchema>;
+
+export const registerFormSchema = registerSchema
+  .extend({
+    confirmPassword: z.string().min(1, "Confirme a sua senha."),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "As senhas não coincidem.",
+    path: ["confirmPassword"],
+  });
+
+export type RegisterFormInputValues = z.infer<typeof registerFormSchema>;
