@@ -6,16 +6,33 @@ export interface BackendErrorBody {
   details?: unknown[];
 }
 
+export interface JsonApiErrorObject {
+  status?: string;
+  code?: string;
+  title?: string;
+  detail?: string;
+  source?: { parameter?: string; pointer?: string };
+}
+
 export function toAppError(status: number, body: unknown): AppError {
+  const jsonApiError = firstJsonApiError(body);
   const errorBody: BackendErrorBody = isRecord(body) ? body : {};
+
   const message =
-    typeof errorBody.message === "string" && errorBody.message.length > 0
+    jsonApiError?.detail ??
+    jsonApiError?.title ??
+    (typeof errorBody.message === "string" && errorBody.message.length > 0
       ? errorBody.message
-      : defaultMessage(status);
+      : defaultMessage(status));
+
+  const code =
+    jsonApiError?.code ??
+    jsonApiError?.title ??
+    (typeof errorBody.code === "string" ? errorBody.code : undefined);
 
   const options = {
     status,
-    code: typeof errorBody.code === "string" ? errorBody.code : undefined,
+    code,
     details: Array.isArray(errorBody.details) ? errorBody.details : undefined,
   };
 
@@ -35,6 +52,15 @@ export function toAppError(status: number, body: unknown): AppError {
     return new AppError("conflict", message, options);
   }
   return new AppError("unexpected", message, options);
+}
+
+function firstJsonApiError(body: unknown): JsonApiErrorObject | undefined {
+  if (!isRecord(body) || !Array.isArray(body.errors)) {
+    return undefined;
+  }
+
+  const first = body.errors[0];
+  return isRecord(first) ? (first as JsonApiErrorObject) : undefined;
 }
 
 function defaultMessage(status: number): string {

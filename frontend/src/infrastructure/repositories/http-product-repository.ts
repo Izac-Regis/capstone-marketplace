@@ -1,32 +1,35 @@
-import type { Page } from "@/domain/entities/common";
 import type {
   CreateProductInput,
   PatchProductInput,
-  Product,
+  ProductDetail,
   ProductListQuery,
+  ProductPage,
   ProductSummary,
   UpdateProductInput,
 } from "@/domain/entities/product";
 import type { ProductRepository } from "@/domain/repositories/product-repository";
 import type { HttpClient } from "../http/http-client";
+import {
+  buildProductQuery,
+  toProductPage,
+  type JsonApiListResponse,
+  type ProductAttributes,
+  type ProductRelationships,
+} from "../http/json-api";
 
 export class HttpProductRepository implements ProductRepository {
   constructor(private readonly http: HttpClient) {}
 
-  list(query: ProductListQuery = {}): Promise<Page<Product>> {
-    return this.http.get<Page<Product>>("/v1/products", {
-      query: {
-        search: query.search,
-        sellerId: query.sellerId,
-        page: query.page,
-        size: query.size,
-        sort: query.sort,
-      },
-    });
+  async list(query: ProductListQuery = {}): Promise<ProductPage> {
+    const response = await this.http.get<
+      JsonApiListResponse<ProductAttributes, ProductRelationships>
+    >("/v1/products", { query: buildProductQuery(query) });
+
+    return toProductPage(response);
   }
 
-  getById(productId: string): Promise<Product> {
-    return this.http.get<Product>(`/v1/products/${encodeURIComponent(productId)}`);
+  getById(productId: string): Promise<ProductDetail> {
+    return this.http.get<ProductDetail>(`/v1/products/${encodeURIComponent(productId)}`);
   }
 
   create(input: CreateProductInput): Promise<ProductSummary> {

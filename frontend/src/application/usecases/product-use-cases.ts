@@ -1,9 +1,9 @@
-import type { Page } from "@/domain/entities/common";
 import type {
   CreateProductInput,
   PatchProductInput,
-  Product,
+  ProductDetail,
   ProductListQuery,
+  ProductPage,
   ProductSummary,
   UpdateProductInput,
 } from "@/domain/entities/product";
@@ -12,11 +12,11 @@ import type { ProductRepository } from "@/domain/repositories/product-repository
 export class ProductUseCases {
   constructor(private readonly repository: ProductRepository) {}
 
-  list(query?: ProductListQuery): Promise<Page<Product>> {
+  list(query?: ProductListQuery): Promise<ProductPage> {
     return this.repository.list(query);
   }
 
-  getById(productId: string): Promise<Product> {
+  getById(productId: string): Promise<ProductDetail> {
     return this.repository.getById(productId);
   }
 

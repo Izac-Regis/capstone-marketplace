@@ -1,16 +1,16 @@
-import type { Page } from "../entities/common";
 import type {
   CreateProductInput,
   PatchProductInput,
-  Product,
+  ProductDetail,
   ProductListQuery,
+  ProductPage,
   ProductSummary,
   UpdateProductInput,
 } from "../entities/product";
 
 export interface ProductRepository {
-  list(query?: ProductListQuery): Promise<Page<Product>>;
-  getById(productId: string): Promise<Product>;
+  list(query?: ProductListQuery): Promise<ProductPage>;
+  getById(productId: string): Promise<ProductDetail>;
 
   // exigem papel SELLER
   create(input: CreateProductInput): Promise<ProductSummary>;

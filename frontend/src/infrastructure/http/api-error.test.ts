@@ -33,4 +33,23 @@ describe("toAppError", () => {
   it("usa mensagem padrão quando o corpo não tem message", () => {
     expect(toAppError(500, null).message).toBe("O servidor não conseguiu concluir a operação.");
   });
+
+  it("extrai detail, title e status do erro JSON:API", () => {
+    const error = toAppError(400, {
+      errors: [
+        {
+          status: "400",
+          title: "Invalid query parameter",
+          detail: "'page[size]' must be between 1 and 100",
+        },
+      ],
+    });
+
+    expect(error).toMatchObject({
+      kind: "validation",
+      status: 400,
+      code: "Invalid query parameter",
+      message: "'page[size]' must be between 1 and 100",
+    });
+  });
 });
