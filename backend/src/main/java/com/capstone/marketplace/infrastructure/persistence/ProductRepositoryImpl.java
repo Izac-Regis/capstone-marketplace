@@ -2,17 +2,26 @@ package com.capstone.marketplace.infrastructure.persistence;
 
 import com.capstone.marketplace.application.dto.common.PageQuery;
 import com.capstone.marketplace.application.dto.common.PageResult;
-import com.capstone.marketplace.domain.repository.ProductRepository;
+import com.capstone.marketplace.application.dto.product.ProductFilter;
+import com.capstone.marketplace.application.dto.product.SortCriteria;
 import com.capstone.marketplace.domain.model.Product;
+import com.capstone.marketplace.domain.repository.ProductRepository;
 import com.capstone.marketplace.infrastructure.persistence.document.ProductDocument;
 import com.capstone.marketplace.infrastructure.persistence.mapper.ProductPersistenceMapper;
 import com.capstone.marketplace.infrastructure.persistence.repository.ProductMongoRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Repository;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 @Repository
 @RequiredArgsConstructor
@@ -20,6 +29,7 @@ public class ProductRepositoryImpl implements ProductRepository {
 
     private final ProductMongoRepository repository;
     private final ProductPersistenceMapper mapper;
+    private final MongoTemplate mongoTemplate;
 
     @Override
     public Optional<Product> findById(String id) {
@@ -38,22 +48,52 @@ public class ProductRepositoryImpl implements ProductRepository {
     }
 
     @Override
-    public PageResult<Product> searchActive(String search, String sellerId, PageQuery pageQuery) {
-        PageRequest pageable = PaginationSupport.toPageRequest(pageQuery);
-        String regex = search == null ? "" : search;
+    public PageResult<Product> findByFilter(ProductFilter filter, List<SortCriteria> sort, int page, int size) {
+        List<Criteria> criteriaList = new ArrayList<>();
+        criteriaList.add(Criteria.where("status").is(Product.ProductStatus.ACTIVE));
+        criteriaList.add(Criteria.where("stock").gt(0));
 
-        Page<ProductDocument> page;
-        if (sellerId != null && !sellerId.isBlank()) {
-            page = repository.findActiveProductsBySellerAndSearch(sellerId, regex, pageable);
-        } else {
-            page = repository.findActiveProductsWithSearch(regex, pageable);
+        if (filter.name() != null && !filter.name().isBlank()) {
+            criteriaList.add(Criteria.where("name").regex(Pattern.quote(filter.name()), "i"));
+        }
+        if (filter.category() != null && !filter.category().isBlank()) {
+            criteriaList.add(Criteria.where("category").is(filter.category()));
+        }
+        if (filter.sellerId() != null && !filter.sellerId().isBlank()) {
+            criteriaList.add(Criteria.where("sellerId").is(filter.sellerId()));
+        }
+        if (filter.minPrice() != null || filter.maxPrice() != null) {
+            Criteria price = Criteria.where("price");
+            if (filter.minPrice() != null) price = price.gte(filter.minPrice());
+            if (filter.maxPrice() != null) price = price.lte(filter.maxPrice());
+            criteriaList.add(price);
         }
 
-        return PaginationSupport.toPageResult(page.map(mapper::toDomain));
+        Criteria combined = new Criteria().andOperator(criteriaList.toArray(new Criteria[0]));
+        long total = mongoTemplate.count(new Query(combined), ProductDocument.class);
+
+        Sort mongoSort = buildSort(sort);
+        Query dataQuery = new Query(combined).with(PageRequest.of(page, size, mongoSort));
+        List<ProductDocument> docs = mongoTemplate.find(dataQuery, ProductDocument.class);
+
+        int totalPages = total == 0 ? 1 : (int) Math.ceil((double) total / size);
+        return new PageResult<>(docs.stream().map(mapper::toDomain).toList(), page, size, totalPages, total);
     }
 
     @Override
     public Product save(Product product) {
         return mapper.toDomain(repository.save(mapper.toDocument(product)));
+    }
+
+    private Sort buildSort(List<SortCriteria> sort) {
+        if (sort == null || sort.isEmpty()) {
+            return Sort.by(Sort.Direction.DESC, "createdAt");
+        }
+        List<Sort.Order> orders = sort.stream()
+                .map(sc -> new Sort.Order(
+                        sc.descending() ? Sort.Direction.DESC : Sort.Direction.ASC,
+                        sc.field().getMongoField()))
+                .toList();
+        return Sort.by(orders);
     }
 }

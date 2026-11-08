@@ -210,6 +210,41 @@ Todos os endpoints são prefixados por `/api`.
 | `PUT` | `/v1/products/{productId}` | Autenticado |
 | `PATCH` | `/v1/products/{productId}` | Autenticado |
 
+#### `GET /v1/products` Filtragem, ordenação e paginação (JSON:API)
+
+Retorna produtos com `status = ACTIVE` e `stock > 0`. Content-Type da resposta: `application/vnd.api+json`.
+
+**Parâmetros de query**
+
+| Parâmetro | Tipo | Padrão | Descrição |
+| --- | --- | --- | --- |
+| `filter[name]` | string | — | Busca parcial por nome, sem distinção de maiúsculas |
+| `filter[category]` | string | — | Filtra por categoria (igualdade) |
+| `filter[sellerId]` | string | — | Filtra por vendedor (igualdade) |
+| `filter[minPrice]` | decimal | — | Preço mínimo, inclusivo |
+| `filter[maxPrice]` | decimal | — | Preço máximo, inclusivo |
+| `sort` | string | `-createdAt` | Campo(s) de ordenação separados por vírgula; prefixo `-` = decrescente. Campos permitidos: `name`, `price`, `createdAt` |
+| `page[number]` | inteiro ≥ 1 | `1` | Número da página (base 1) |
+| `page[size]` | inteiro 1–100 | `10` | Itens por página |
+
+**Erros 400** (formato JSON:API): sort inválido, filtro desconhecido, número inválido, `page[number] < 1`, `page[size]` fora de 1–100, `minPrice > maxPrice`.
+
+**Exemplo de resposta**
+
+```json
+{
+  "data": [{
+    "type": "products",
+    "id": "...",
+    "attributes": { "name": "...", "price": 150.00, "stock": 5, "category": "...", "images": [], "createdAt": "..." },
+    "relationships": { "seller": { "data": { "type": "users", "id": "..." } } },
+    "links": { "self": "/v1/products/{id}" }
+  }],
+  "meta": { "totalItems": 42, "totalPages": 5, "currentPage": 1, "pageSize": 10 },
+  "links": { "self": "...", "first": "...", "prev": null, "next": "...", "last": "..." }
+}
+```
+
 ### Carrinho
 
 | Método | Rota | Acesso |
