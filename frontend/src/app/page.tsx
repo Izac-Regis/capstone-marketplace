@@ -25,7 +25,7 @@ const layers = [
 ];
 
 const routes = [
-  { href: "/", label: "Catálogo" },
+  { href: "/products", label: "Catálogo de produtos" },
   { href: "/products/[productId]", label: "Detalhe do produto" },
   { href: "/login", label: "Login" },
   { href: "/register", label: "Cadastro" },

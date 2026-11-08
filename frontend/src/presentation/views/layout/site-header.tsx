@@ -7,7 +7,7 @@ import { useUiStore } from "@/presentation/stores/ui-store";
 import { useSession } from "@/presentation/viewmodels/use-session";
 
 const navigation = [
-  { href: "/", label: "Catálogo" },
+  { href: "/products", label: "Catálogo" },
   { href: "/favorites", label: "Favoritos" },
   { href: "/orders", label: "Pedidos" },
   { href: "/cart", label: "Carrinho" },
