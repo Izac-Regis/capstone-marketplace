@@ -73,7 +73,7 @@ public class ProductRepositoryImpl implements ProductRepository {
         long total = mongoTemplate.count(new Query(combined), ProductDocument.class);
 
         Sort mongoSort = buildSort(sort);
-        Query dataQuery = new Query(combined).with(PageRequest.of(page, size, mongoSort));
+        Query dataQuery = new Query(combined).with(mongoSort).skip((long) page * size).limit(size);
         List<ProductDocument> docs = mongoTemplate.find(dataQuery, ProductDocument.class);
 
         int totalPages = total == 0 ? 1 : (int) Math.ceil((double) total / size);
