@@ -3,9 +3,9 @@
 Estrutura base do frontend em **Next.js 16 (App Router) + TypeScript**, organizada com
 **Clean Architecture** e **MVVM**.
 
-> **Status:** aqui existe apenas o **core da arquitetura** (contratos, adapters, BFF de
-> autenticação, providers, componentes base e rotas reservadas). **Nenhuma tela ou regra de
-> negócio de UI foi implementada** — as páginas são placeholders para o time evoluir.
+> **Status:** o core da arquitetura está implementado (contratos, adapters, BFF de
+> autenticação, providers e componentes base). O catálogo em `/products` é a primeira tela
+> funcional; as demais rotas continuam como placeholders para o time evoluir.
 >
 > O backend também ainda tem regras de negócio em stub (`UnsupportedOperationException`).
 > Várias operações vão retornar 500 até os services serem implementados.
@@ -175,12 +175,13 @@ Exemplo de ViewModel:
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import type { ProductListQuery } from "@/domain/entities/product";
 import { container } from "@/infrastructure/container";
 
-export function useProducts(search: string) {
+export function useProducts(query: ProductListQuery) {
   return useQuery({
-    queryKey: ["products", { search }],
-    queryFn: () => container.products.list({ search, page: 0, size: 20 }),
+    queryKey: ["products", "list", query],
+    queryFn: () => container.products.list(query),
   });
 }
 ```
@@ -193,16 +194,17 @@ Exemplo de View:
 
 import { useProducts } from "@/presentation/viewmodels/use-products";
 import { getErrorMessage } from "@/presentation/lib/error-message";
+import type { ProductListQuery } from "@/domain/entities/product";
 
-export function ProductList({ search }: { search: string }) {
-  const { data, isPending, error } = useProducts(search);
+export function ProductList({ query }: { query: ProductListQuery }) {
+  const { data, isPending, error } = useProducts(query);
 
   if (isPending) return <p>Carregando…</p>;
   if (error) return <p>{getErrorMessage(error)}</p>;
 
   return (
     <ul>
-      {data.content.map((product) => (
+      {data.items.map((product) => (
         <li key={product.id}>
           {product.name} — R$ {product.price}
         </li>
@@ -212,6 +214,9 @@ export function ProductList({ search }: { search: string }) {
 }
 ```
 
+A implementação do catálogo, incluindo filtros, está descrita em
+[`docs/FILTROS.md`](docs/FILTROS.md).
+
 Alternativa server-side (página pública, sem interação):
 
 ```tsx
@@ -220,8 +225,8 @@ import { getServerContainer } from "@/infrastructure/server-container";
 
 export default async function ProductsPage() {
   const { products } = await getServerContainer();
-  const page = await products.list({ page: 0, size: 20 });
-  // renderizar page.content
+  const page = await products.list({ page: 1, size: 20 });
+  // renderizar page.items
 }
 ```
 
@@ -300,6 +305,8 @@ disso: no browser, chame `/api/proxy/v1/...`.
 
 ### Formatos que costumam confundir
 
+- **Listagem de produtos**: usa JSON:API (`data`, `attributes`, `meta`, `links`), com
+  `page[number]` base 1 e `page[size]` entre 1 e 100.
 - **Paginação** (`PageResponse`): `{ content, currentPage, pageSize, totalPages, totalElements }`.
   O parâmetro de ordenação é `sort=price,asc` (formato Spring).
 - **Pedido do comprador**: o campo de itens chama-se **`itens`** (não `items`).

@@ -195,39 +195,70 @@ Erros: `400`; `401`; `422`, se a senha não passar nos critérios de formataçã
 
 ## 3. Produtos
 
-### 3.1 `GET /api/v1/products` — Listar e pesquisar
+### 3.1 `GET /api/v1/products` — Listar, filtrar e ordenar
 
-**Autenticação:** pública.
+**Autenticação:** pública.  
+**Content-Type da resposta:** `application/vnd.api+json`.
 
 Query params:
-- `search` (opcional): busca por nome; idealmente usar regex para melhorar a experiência de pesquisa.
-- `page` (padrão `0`), `size` (padrão `20`, máximo `100`).
-- `sort` (opcional; padrão `nome,asc`, campos permitidos definidos pelo backend).
-- `sellerId` (opcional, se a interface precisar filtrar por vendedor).
 
-Por padrão, retorna produtos ativos e com estoque maior que zero, conforme o contrato inicial. Essa escolha significa que produtos sem estoque não aparecem na listagem; a equipe pode mudar para exibir produtos indisponíveis, desde que atualize o contrato.
+| Parâmetro | Tipo | Padrão | Descrição |
+|---|---|---|---|
+| `filter[name]` | string | — | Busca parcial por nome, sem diferenciar maiúsculas/minúsculas |
+| `filter[category]` | string | — | Igualdade de categoria |
+| `filter[sellerId]` | string | — | Igualdade de vendedor |
+| `filter[minPrice]` | decimal | — | Preço mínimo, inclusivo |
+| `filter[maxPrice]` | decimal | — | Preço máximo, inclusivo |
+| `sort` | string | `-createdAt` | Campos `name`, `price` e `createdAt`, com prefixo `-` para decrescente |
+| `page[number]` | inteiro | `1` | Página base 1, mínimo `1` |
+| `page[size]` | inteiro | `10` | Entre `1` e `100` |
+
+A listagem retorna somente produtos `ACTIVE` com `stock > 0`. Parâmetros desconhecidos,
+`sort` inválido, número inválido, `page[number] < 1`, `page[size]` fora de `1–100` e
+`minPrice > maxPrice` retornam `400` no formato JSON:API.
 
 **`200 OK`**
 ```json
 {
-  "content": [
+  "data": [
     {
+      "type": "products",
       "id": "651f8a2b3c1d4e5f6a7b0001",
-      "name": "Teclado Mecânico RGB",
-      "description": "Switch Blue, ABNT2",
-      "price": 250.00,
-      "stock": 15,
-      "isActive": true,
-      "seller": {
-        "id": "651f8a2b3c1d4e5f6a7b8c9d",
-        "name": "João Silva"
+      "attributes": {
+        "name": "Teclado Mecânico RGB",
+        "description": "Switch Blue, ABNT2",
+        "price": 250.00,
+        "stock": 15,
+        "category": "periféricos",
+        "images": [],
+        "createdAt": "2026-10-21T14:00:00Z"
+      },
+      "relationships": {
+        "seller": {
+          "data": {
+            "type": "users",
+            "id": "651f8a2b3c1d4e5f6a7b8c9d"
+          }
+        }
+      },
+      "links": {
+        "self": "/v1/products/651f8a2b3c1d4e5f6a7b0001"
       }
     }
   ],
-  "currentPage": 0,
-  "pageSize": 20,
-  "totalPages": 1,
-  "totalElements": 1
+  "meta": {
+    "totalItems": 1,
+    "totalPages": 1,
+    "currentPage": 1,
+    "pageSize": 10
+  },
+  "links": {
+    "self": "/v1/products?page[size]=10&page[number]=1",
+    "first": "/v1/products?page[size]=10&page[number]=1",
+    "prev": null,
+    "next": null,
+    "last": "/v1/products?page[size]=10&page[number]=1"
+  }
 }
 ```
 
@@ -235,7 +266,10 @@ Por padrão, retorna produtos ativos e com estoque maior que zero, conforme o co
 
 **Autenticação:** pública.
 
-Retorna os detalhes do produto, incluindo `id`, `nome`, `descricao`, `preco`, `estoque`, `ativo` e resumo do vendedor. Produtos inativos não são exibidos ao público; a resposta para um produto inexistente ou inativo é `404 PRODUTO_NAO_ENCONTRADO`. A decisão de permitir detalhes de produtos sem estoque deve acompanhar a política de listagem.
+Retorna os detalhes do produto em JSON simples (sem envelope JSON:API), incluindo `id`,
+`name`, `description`, `price`, `stock`, `isActive` e o resumo do vendedor (`id` e `name`).
+Produtos inativos não são exibidos ao público; produto inexistente ou inativo retorna
+`404 PRODUCT_NOT_FOUND`.
 
 **`200 OK`**
 ```json
