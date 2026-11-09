@@ -12,7 +12,6 @@ import java.time.Instant;
 @NoArgsConstructor
 @AllArgsConstructor
 public class Cart {
-
     private String id;
     private String userId;
     private CartStatus status;

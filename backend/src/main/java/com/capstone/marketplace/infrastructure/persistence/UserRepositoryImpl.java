@@ -7,6 +7,8 @@ import com.capstone.marketplace.infrastructure.persistence.repository.UserMongoR
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -29,6 +31,11 @@ public class UserRepositoryImpl implements UserRepository {
     @Override
     public boolean existsByEmailIgnoreCase(String email) {
         return repository.existsByEmailIgnoreCase(email);
+    }
+
+    @Override
+    public List<User> findAllByIds(Collection<String> ids) {
+        return repository.findAllById(ids).stream().map(mapper::toDomain).toList();
     }
 
     @Override

@@ -2,8 +2,11 @@ package com.capstone.marketplace.domain.repository;
 
 import com.capstone.marketplace.application.dto.common.PageQuery;
 import com.capstone.marketplace.application.dto.common.PageResult;
+import com.capstone.marketplace.application.dto.product.ProductFilter;
+import com.capstone.marketplace.application.dto.product.SortCriteria;
 import com.capstone.marketplace.domain.model.Product;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface ProductRepository {
@@ -14,7 +17,7 @@ public interface ProductRepository {
 
     PageResult<Product> findBySellerId(String sellerId, PageQuery pageQuery);
 
-    PageResult<Product> searchActive(String search, String sellerId, PageQuery pageQuery);
+    PageResult<Product> findByFilter(ProductFilter filter, List<SortCriteria> sort, int page, int size);
 
     Product save(Product product);
 }

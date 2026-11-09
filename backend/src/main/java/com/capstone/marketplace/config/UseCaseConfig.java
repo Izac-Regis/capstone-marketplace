@@ -16,6 +16,7 @@ import com.capstone.marketplace.application.usecase.OrderUseCase;
 import com.capstone.marketplace.application.usecase.ProductUseCase;
 import com.capstone.marketplace.application.usecase.ReviewUseCase;
 import com.capstone.marketplace.application.usecase.UserUseCase;
+import com.capstone.marketplace.domain.repository.ProductRepository;
 import com.capstone.marketplace.domain.repository.UserRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -44,8 +45,8 @@ public class UseCaseConfig {
     }
 
     @Bean
-    public ProductService productService() {
-        return new ProductService();
+    public ProductService productService(ProductRepository productRepository, UserRepository userRepository) {
+        return new ProductService(productRepository, userRepository);
     }
 
     @Bean

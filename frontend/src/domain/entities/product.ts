@@ -12,7 +12,10 @@ export interface Product {
   price: number;
   stock: number;
   isActive: boolean;
-  seller: ProductSeller;
+  category?: string;
+  images?: string[];
+  createdAt?: string;
+  seller?: ProductSeller;
 }
 
 // retorno de POST/PUT/PATCH
@@ -27,8 +30,12 @@ export interface ProductSummary {
 }
 
 export interface ProductListQuery extends PageQuery {
+  name?: string;
   search?: string;
+  category?: string;
   sellerId?: string;
+  minPrice?: number;
+  maxPrice?: number;
 }
 
 export interface CreateProductInput {

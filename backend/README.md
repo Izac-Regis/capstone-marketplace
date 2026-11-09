@@ -223,6 +223,62 @@ Todos os endpoints são prefixados por `/api`.
 | `PUT` | `/v1/products/{productId}` | Autenticado |
 | `PATCH` | `/v1/products/{productId}` | Autenticado |
 
+#### `GET /v1/products` Filtragem, ordenação e paginação (JSON:API)
+
+Retorna produtos com `status = ACTIVE` e `stock > 0`. Content-Type da resposta: `application/vnd.api+json`.
+
+**Parâmetros de query**
+
+| Parâmetro | Tipo | Padrão | Descrição |
+| --- | --- | --- | --- |
+| `filter[name]` | string | — | Busca parcial por nome, sem distinção de maiúsculas |
+| `filter[category]` | string | — | Filtra por categoria (igualdade) |
+| `filter[sellerId]` | string | — | Filtra por vendedor (igualdade) |
+| `filter[minPrice]` | decimal | — | Preço mínimo, inclusivo |
+| `filter[maxPrice]` | decimal | — | Preço máximo, inclusivo |
+| `sort` | string | `-createdAt` | Campo(s) de ordenação separados por vírgula; prefixo `-` = decrescente. Campos permitidos: `name`, `price`, `createdAt` |
+| `page[number]` | inteiro ≥ 1 | `1` | Número da página (base 1) |
+| `page[size]` | inteiro 1–100 | `10` | Itens por página |
+
+**Erros 400** (formato JSON:API): sort inválido, filtro desconhecido, número inválido, `page[number] < 1`, `page[size]` fora de 1–100, `minPrice > maxPrice`.
+
+**Exemplos de consultas**
+
+```bash
+# 1. Busca por nome parcial e categoria com ordenação por preço crescente
+GET /api/v1/products?filter[name]=camisa&filter[category]=Sports&sort=price
+
+# 2. Filtragem por faixa de preço e ordenação decrescente com paginação
+GET /api/v1/products?filter[minPrice]=50.00&filter[maxPrice]=200.00&sort=-price&page[number]=1&page[size]=10
+
+# 3. Múltiplos critérios de ordenação combinados (por data desc e nome asc)
+GET /api/v1/products?sort=-createdAt,name
+```
+
+**Abordagem Técnica e Correspondência aos Padrões (JSON:API)**
+
+- **Padrão adotado:** [JSON:API v1.1](https://jsonapi.org/), com media type `application/vnd.api+json`.
+- **Filtros e Parâmetros:** Uso da convenção `filter[campo]` para filtros exatos e faixas, `sort` com prefixo `-` para ordenação decrescente e `page[number]`/`page[size]` para paginação baseada em página.
+- **Formato dos Recursos:** Objetos contendo `type`, `id`, `attributes` e `relationships` desacoplados, além de nós de topo `meta` e `links` com HATEOAS (`self`, `first`, `prev`, `next`, `last`) preservando os parâmetros originais da consulta.
+- **Tratamento de Erros:** Erros 400 serializados segundo o padrão JSON:API (`errors[].status`, `title`, `detail`, `source.parameter`).
+- **Tecnologias:** Spring Boot 3.4.1, Spring Data MongoDB (`Criteria` e `MongoTemplate` com conversão de `BigDecimal` para `Decimal128` no MongoDB para precisão monetária) e testes de integração com Testcontainers (MongoDB 7.0).
+
+**Exemplo de resposta**
+
+```json
+{
+  "data": [{
+    "type": "products",
+    "id": "...",
+    "attributes": { "name": "...", "price": 150.00, "stock": 5, "category": "...", "images": [], "createdAt": "..." },
+    "relationships": { "seller": { "data": { "type": "users", "id": "..." } } },
+    "links": { "self": "/v1/products/{id}" }
+  }],
+  "meta": { "totalItems": 42, "totalPages": 5, "currentPage": 1, "pageSize": 10 },
+  "links": { "self": "...", "first": "...", "prev": null, "next": "...", "last": "..." }
+}
+```
+
 ### Carrinho
 
 | Método | Rota | Acesso |
