@@ -6,13 +6,10 @@ import { SiteHeader } from "@/presentation/views/layout/site-header";
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isAuthPage = pathname === "/login" || pathname === "/register";
+  const isHomePage = pathname === "/";
 
-  if (isAuthPage) {
-    return (
-      <main className="flex min-h-screen w-full items-center justify-center bg-[#F8FAFC] p-4 sm:p-8">
-        {children}
-      </main>
-    );
+  if (isAuthPage || isHomePage) {
+    return <main className="min-h-screen w-full">{children}</main>;
   }
 
   return (

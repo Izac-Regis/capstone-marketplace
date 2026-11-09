@@ -32,7 +32,9 @@ async function forward(request: NextRequest, context: RouteContext): Promise<Nex
   const target = new URL(backendUrl(`/${path.join("/")}`));
   target.search = request.nextUrl.search;
 
-  const headers = new Headers({ Accept: "application/json" });
+  const headers = new Headers({
+    Accept: "application/vnd.api+json, application/json, */*",
+  });
   const contentType = request.headers.get("content-type");
   if (contentType) {
     headers.set("Content-Type", contentType);

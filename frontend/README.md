@@ -395,3 +395,30 @@ docker compose up -d --build backend frontend
 - Backend: [`../backend/README.md`](../backend/README.md)
 - Swagger: `http://localhost:8080/api/swagger-ui.html`
 - OpenAPI JSON: `http://localhost:8080/api/api-docs`
+
+---
+
+## 12. Atividade #2 — Interface de Filtragem de Produtos (Figma)
+
+Para a Atividade #2, foi implementada a **Alternativa 1 (Filtragem por categorias e faixa de preço)** integrada ao endpoint `GET /v1/products` desenvolvido na Atividade #1, seguindo o design do Figma (**13 Search Input** e **14 Filter**).
+
+### 12.1. Abordagem e Arquitetura
+
+- **Domain (`domain/entities/product.ts`):** Entidade `Product` enriquecida e contrato `ProductListQuery` com suporte a `name`, `category`, `minPrice`, `maxPrice`, `sort` e paginação.
+- **Infrastructure (`infrastructure/repositories/http-product-repository.ts`):** Serializador estrito para query params no padrão **JSON:API** (`filter[name]`, `filter[category]`, `filter[minPrice]`, `filter[maxPrice]`, `sort`, `page[number]`, `page[size]`). Desserializador mapeando `data[].attributes`, `relationships` e `meta` para `Page<Product>`.
+- **Presentation / ViewModel (`presentation/viewmodels`):**
+  - `useProductFilters`: controle reativo do estado dos filtros (busca, categoria selecionada, faixa de preço, ordenação e modal).
+  - `useProductCatalog`: orquestrador com TanStack Query para fetching, cache e estados de transição.
+- **Presentation / Views (`presentation/views/catalog`):**
+  - `CatalogHeader`: Header amarelo (`#FCD228`) com menu, logo NS Norde Shopping, busca com botão de limpar e botão My Cart.
+  - `CategoryCards`: 6 blocos coloridos (Gym, Beauty, Gadgets, Games, Dine, Sports) para filtragem rápida.
+  - `FilterBar`: barra de ordenação (`Sort By: Popularity, Menor Preço, Maior Preço, Nome`) e gatilho do modal de filtros.
+  - `FilterModal`: modal popup correspondente à tela 14 do Figma, com pills de marca/categoria, inputs Min/Max de `Price (USD)`, curva SVG de densidade e slider duplo.
+  - `ProductCard`: cards de produtos com badge "Featured", preço formatado e fallback visual.
+
+### 12.2. Feedbacks da Interface
+
+- **Carregamento (Loading):** Skeletons animados simulando os cards durante a busca.
+- **Sem Resultados (Empty State):** Mensagem ilustrada com ação de "Redefinir filtros" quando a consulta não retornar produtos.
+- **Tratamento de Erros:** Banner amigável com opção de tentar novamente caso a API retorne erro (ex: `minPrice > maxPrice`).
+
