@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+
 import type { Product } from "@/domain/entities/product";
 
 interface ProductCardProps {
@@ -26,11 +28,12 @@ export function ProductCard({ product, isFeatured = true }: ProductCardProps) {
       {/* Imagem do Produto com Fallback estilizado */}
       <div className="relative mb-3 flex h-44 w-full items-center justify-center overflow-hidden rounded-xl bg-slate-50">
         {imageUrl ? (
-          <img
+          <Image
             src={imageUrl}
             alt={product.name}
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-            loading="lazy"
+            fill
+            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+            className="object-cover transition-transform duration-300 group-hover:scale-105"
           />
         ) : (
           <div className="flex flex-col items-center justify-center text-slate-300">

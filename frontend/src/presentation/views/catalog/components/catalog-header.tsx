@@ -3,12 +3,20 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import { useSession } from "@/presentation/viewmodels/use-session";
 
 interface CatalogHeaderProps {
   search: string;
   onSearchChange: (value: string) => void;
   onOpenFilter: () => void;
   cartCount?: number;
+}
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0 || !parts[0]) return "U";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0] ?? ""}${parts[parts.length - 1]?.[0] ?? ""}`.toUpperCase();
 }
 
 export function CatalogHeader({
@@ -18,6 +26,7 @@ export function CatalogHeader({
   cartCount = 8,
 }: CatalogHeaderProps) {
   const [localSearch, setLocalSearch] = useState(search);
+  const { user, isAuthenticated } = useSession();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -41,7 +50,6 @@ export function CatalogHeader({
           <span className="h-0.5 w-6 rounded-full bg-slate-900" />
           <span className="h-0.5 w-4 rounded-full bg-slate-900" />
           <span className="h-0.5 w-5 rounded-full bg-slate-900" />
-          {/* Dot rosa */}
           <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-[#FF4081] ring-2 ring-[#FCD228]" />
         </button>
 
@@ -58,10 +66,7 @@ export function CatalogHeader({
         </Link>
 
         {/* Barra de Busca arredondada */}
-        <form
-          onSubmit={handleSubmit}
-          className="relative flex-1 max-w-2xl mx-2"
-        >
+        <form onSubmit={handleSubmit} className="relative flex-1 max-w-2xl mx-2">
           <div className="relative flex items-center">
             <input
               type="text"
@@ -97,7 +102,7 @@ export function CatalogHeader({
           </div>
         </form>
 
-        {/* Ações da Direita: Filter e My Cart */}
+        {/* Ações da Direita */}
         <div className="flex items-center gap-4 shrink-0">
           <button
             type="button"
@@ -116,9 +121,29 @@ export function CatalogHeader({
               {cartCount}
             </span>
           </Link>
+
+          {/* Avatar do usuário autenticado */}
+          {isAuthenticated && user ? (
+            <Link
+              href="/account"
+              className="flex items-center gap-2 rounded-full px-2 py-1 text-sm font-semibold text-slate-900 transition hover:bg-yellow-300"
+              title="Minha conta"
+            >
+              <span className="flex size-8 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white shadow-sm">
+                {getInitials(user.name)}
+              </span>
+              <span>{user.name.split(" ")[0]}</span>
+            </Link>
+          ) : (
+            <Link
+              href="/login"
+              className="rounded-full bg-slate-900 px-4 py-1.5 text-sm font-semibold text-white transition hover:bg-slate-700"
+            >
+              Entrar
+            </Link>
+          )}
         </div>
       </div>
     </header>
   );
 }
-

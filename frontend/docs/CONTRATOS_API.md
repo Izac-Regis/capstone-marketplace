@@ -144,7 +144,7 @@ Erros: `400` corpo inválido; `401 INVALID_CREDENTIALS`. A resposta não deve re
 
 ### 2.3 `GET /api/v1/users/me` — Consultar perfil
 
-**Autenticação:** obrigatória.
+**Autenticação:** obrigatória. A identidade é obtida exclusivamente do token JWT; o endpoint não aceita `id`/`userId` do cliente.
 
 **`200 OK`**
 ```json
@@ -152,12 +152,12 @@ Erros: `400` corpo inválido; `401 INVALID_CREDENTIALS`. A resposta não deve re
   "id": "651f8a2b3c1d4e5f6a7b8c9d",
   "name": "João Silva",
   "email": "usuario@email.com",
-  "role": "BUYER",
+  "role": "CONSUMER",
   "createdAt": "2026-10-21T14:00:00Z"
 }
 ```
 
-Erros: `401`.
+Erros: `401`; `403 USER_ACCESS_DENIED` se o recurso não pertencer ao usuário autenticado.
 
 ### 2.4 `PATCH /api/v1/users/me` — Atualizar dados pessoais
 
@@ -170,11 +170,11 @@ Erros: `401`.
 }
 ```
 
-Campos aceitos: `name` e, se o fluxo de confirmação for definido, `email`. Não aceitar `id`, `papeis`, senha hash ou permissões neste endpoint. Mudança de senha deve ter fluxo próprio, se entrar no escopo.
+Campos aceitos: `name` e, se o fluxo de confirmação for definido, `email`. Não aceitar `id`, `userId`, `papeis`, senha hash ou permissões neste endpoint; campos fora da allowlist são ignorados. Mudança de senha deve ter fluxo próprio, se entrar no escopo.
 
 **`200 OK`**: retorna o perfil atualizado, no mesmo formato de `GET /users/me`.
 
-Erros: `400`; `401`; `409 EMAIL_JA_CADASTRADO`, se e-mail for alterável.
+Erros: `400`; `401`; `403 USER_ACCESS_DENIED` ao tentar alterar dados de terceiros; `404 USER_NOT_FOUND`; `409 EMAIL_JA_CADASTRADO`, se e-mail for alterável.
 
 ### 2.5 `PATCH /api/v1/users/me/password` — Atualizar senha
 

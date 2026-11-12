@@ -1,19 +1,11 @@
 import type { Metadata } from "next";
-import { PlaceholderPage } from "@/presentation/views/common/placeholder-page";
+import { AccountHubView } from "@/presentation/views/account/account-hub-view";
 
-export const metadata: Metadata = { title: "Minha conta" };
+export const metadata: Metadata = {
+  title: "Minha conta | Capstone Marketplace",
+  description: "Gerencie suas informações de perfil, segurança e preferências.",
+};
 
 export default function AccountPage() {
-  return (
-    <PlaceholderPage
-      title="Minha conta"
-      route="/account"
-      description="Perfil do usuário autenticado (GET /v1/users/me) e alteração de nome/senha."
-      checklist={[
-        "Criar o ViewModel use-profile reaproveitando useSession.",
-        "Implementar PATCH /v1/users/me (nome) e /v1/users/me/password.",
-        "Invalidar a query de sessão após salvar.",
-      ]}
-    />
-  );
+  return <AccountHubView />;
 }
