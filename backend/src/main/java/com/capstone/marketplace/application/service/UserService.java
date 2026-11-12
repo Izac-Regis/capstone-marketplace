@@ -5,6 +5,8 @@ import com.capstone.marketplace.application.dto.user.UpdatePasswordCommand;
 import com.capstone.marketplace.application.dto.user.UpdateProfileCommand;
 import com.capstone.marketplace.application.dto.user.UserResult;
 import com.capstone.marketplace.application.port.PasswordHasher;
+import com.capstone.marketplace.application.security.OwnershipGuard;
+import com.capstone.marketplace.domain.exception.BadRequestException;
 import com.capstone.marketplace.domain.exception.ConflictException;
 import com.capstone.marketplace.domain.exception.ResourceNotFoundException;
 import com.capstone.marketplace.domain.model.User;
@@ -16,6 +18,9 @@ import java.util.List;
 import java.util.Locale;
 
 public class UserService {
+
+    private static final int NAME_MIN_LENGTH = 2;
+    private static final int NAME_MAX_LENGTH = 120;
 
     private final UserRepository userRepository;
     private final PasswordHasher passwordHasher;
@@ -32,6 +37,7 @@ public class UserService {
     }
 
     public UserResult register(RegisterUserCommand command) {
+        String name = validateName(command.name());
         String email = normalizeEmail(command.email());
 
         if (userRepository.existsByEmailIgnoreCase(email)) {
@@ -40,7 +46,7 @@ public class UserService {
 
         Instant now = Instant.now(clock);
         User user = User.builder()
-                .name(command.name().trim())
+                .name(name)
                 .email(email)
                 .passwordHash(passwordHasher.hash(command.password()))
                 .roles(List.of(User.Role.CONSUMER))
@@ -53,17 +59,42 @@ public class UserService {
     }
 
     public UserResult getProfile(String userId) {
-        return userRepository.findById(userId)
-                .map(UserService::toResult)
+        User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("USER_NOT_FOUND", "Usuário não encontrado."));
+
+        OwnershipGuard.requireOwner(userId, user.getId());
+        return toResult(user);
     }
 
     public UserResult updateProfile(String userId, UpdateProfileCommand command) {
-        throw new UnsupportedOperationException("A ser implementado");
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("USER_NOT_FOUND", "Usuário não encontrado."));
+
+        OwnershipGuard.requireOwner(userId, user.getId());
+        user.setName(validateName(command.name()));
+        user.setUpdatedAt(Instant.now(clock));
+
+        return toResult(userRepository.save(user));
     }
 
     public UserResult updatePassword(String userId, UpdatePasswordCommand command) {
         throw new UnsupportedOperationException("A ser implementado");
+    }
+
+    private static String validateName(String name) {
+        if (name == null || name.isBlank()) {
+            throw new BadRequestException("INVALID_NAME", "O nome é obrigatório.");
+        }
+
+        String normalized = name.trim();
+        if (normalized.length() < NAME_MIN_LENGTH || normalized.length() > NAME_MAX_LENGTH) {
+            throw new BadRequestException(
+                    "INVALID_NAME",
+                    "O nome deve ter entre " + NAME_MIN_LENGTH + " e " + NAME_MAX_LENGTH + " caracteres."
+            );
+        }
+
+        return normalized;
     }
 
     static String normalizeEmail(String email) {

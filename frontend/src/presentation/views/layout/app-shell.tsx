@@ -13,12 +13,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col bg-slate-50">
       <SiteHeader />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
-      <footer className="border-slate-200 border-t bg-white">
+      <footer className="border-t border-yellow-200 bg-yellow-50">
         <div className="text-slate-500 mx-auto w-full max-w-6xl px-4 py-6 text-sm">
-          Capstone Marketplace · Estrutura base do frontend (Next.js + TypeScript)
+          © {new Date().getFullYear()} Capstone Marketplace
         </div>
       </footer>
     </div>

@@ -236,16 +236,17 @@ export function CatalogView() {
       </main>
 
       {/* Modal de Filtro do Figma 14 */}
-      <FilterModal
-        isOpen={isFilterModalOpen}
-        onClose={closeFilterModal}
-        selectedCategory={category}
-        onCategoryChange={setCategory}
-        minPrice={minPrice}
-        maxPrice={maxPrice}
-        onPriceChange={setPriceRange}
-        onReset={resetFilters}
-      />
+      {isFilterModalOpen && (
+        <FilterModal
+          onClose={closeFilterModal}
+          selectedCategory={category}
+          onCategoryChange={setCategory}
+          minPrice={minPrice}
+          maxPrice={maxPrice}
+          onPriceChange={setPriceRange}
+          onReset={resetFilters}
+        />
+      )}
     </div>
   );
 }

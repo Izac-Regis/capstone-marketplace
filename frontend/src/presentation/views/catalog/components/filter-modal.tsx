@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 interface FilterModalProps {
-  isOpen: boolean;
   onClose: () => void;
   selectedCategory: string | null;
   onCategoryChange: (category: string | null) => void;
@@ -19,7 +18,6 @@ const MIN_LIMIT = 0;
 const MAX_LIMIT = 500;
 
 export function FilterModal({
-  isOpen,
   onClose,
   selectedCategory,
   onCategoryChange,
@@ -31,17 +29,6 @@ export function FilterModal({
   const [localCategory, setLocalCategory] = useState<string | null>(selectedCategory);
   const [localMin, setLocalMin] = useState<number>(minPrice ?? 90);
   const [localMax, setLocalMax] = useState<number>(maxPrice ?? 200);
-
-  useEffect(() => {
-    setLocalCategory(selectedCategory);
-  }, [selectedCategory]);
-
-  useEffect(() => {
-    setLocalMin(minPrice ?? 90);
-    setLocalMax(maxPrice ?? 200);
-  }, [minPrice, maxPrice]);
-
-  if (!isOpen) return null;
 
   const handleApply = () => {
     onCategoryChange(localCategory);

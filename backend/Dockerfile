@@ -15,8 +15,8 @@ RUN apk add --no-cache unzip ca-certificates
 COPY .mvn/ .mvn/
 COPY mvnw pom.xml ./
 
-# Garantir permissão de execução
-RUN chmod +x mvnw
+# Garantir permissão de execução e quebras de linha Unix
+RUN sed -i 's/\r$//' mvnw .mvn/wrapper/maven-wrapper.properties && chmod +x mvnw
 
 # Baixar dependências (cache layer)
 RUN ./mvnw dependency:go-offline -B
