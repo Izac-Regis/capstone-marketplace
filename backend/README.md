@@ -369,6 +369,22 @@ curl -i -X PUT http://localhost:8080/api/v1/products/651f8a2b3c1d4e5f6a7b0001 \
   -H "Authorization: Bearer $OTHER_SELLER_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name":"Alterado","description":"Desc","price":100.00,"stock":1,"isActive":true}'
+
+# 6. Listar solicitações de vendedor sem papel ADMIN -> 403 ADMIN_ROLE_REQUIRED
+curl -i http://localhost:8080/api/v1/admin/seller-applications \
+  -H "Authorization: Bearer $SELLER_TOKEN"
+
+# 7. Criar categoria como ADMIN -> 201 Created
+curl -i -X POST http://localhost:8080/api/v1/admin/categories \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Eletrônicos","description":"Hardware e acessórios"}'
+
+# 8. Listar e aprovar solicitação de vendedor como ADMIN -> 200 OK
+curl -i "http://localhost:8080/api/v1/admin/seller-applications?status=PENDING" \
+  -H "Authorization: Bearer $ADMIN_TOKEN"
+curl -i -X PATCH http://localhost:8080/api/v1/admin/seller-applications/{applicationId}/approve \
+  -H "Authorization: Bearer $ADMIN_TOKEN"
 ```
 
 ## Como adicionar uma nova funcionalidade
