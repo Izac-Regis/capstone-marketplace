@@ -122,8 +122,8 @@ class AuthzMiddlewareWebTest {
     void checkoutWithAuthenticatedConsumerReturns201() throws Exception {
         String token = tokenFor("buyer-1", User.UserStatus.ACTIVE, User.Role.CONSUMER);
         when(orderUseCase.checkout(eq("buyer-1"), any())).thenReturn(new CheckoutResult(
-                "ord-1", "CONFIRMED", "APPROVED", new BigDecimal("100.00"),
-                List.of(), Instant.now()));
+                "ord-1", "buyer-1", "CONFIRMED", "APPROVED", "PIX",
+                List.of(), new BigDecimal("100.00"), Instant.now()));
 
         mockMvc.perform(post("/v1/orders/checkout")
                         .header("Authorization", "Bearer " + token)
@@ -154,8 +154,8 @@ class AuthzMiddlewareWebTest {
     void createReviewAndRelevanceWithAuthSucceed() throws Exception {
         String token = tokenFor("buyer-1", User.UserStatus.ACTIVE, User.Role.CONSUMER);
         when(reviewUseCase.createReview(eq("prod-1"), eq("buyer-1"), any())).thenReturn(
-                new ReviewResult("rev-1", "prod-1", 5, "Excelente", 0,
-                        new ReviewAuthor("buyer-1", "Ana"), Instant.now()));
+                new ReviewResult("rev-1", "prod-1",
+                        new ReviewAuthor("buyer-1", "Ana"), 5, "Excelente", 0, Instant.now()));
 
         mockMvc.perform(post("/v1/products/prod-1/reviews")
                         .header("Authorization", "Bearer " + token)
