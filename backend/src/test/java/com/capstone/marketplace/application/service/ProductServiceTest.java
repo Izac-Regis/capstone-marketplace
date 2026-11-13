@@ -1,11 +1,17 @@
 package com.capstone.marketplace.application.service;
 
 import com.capstone.marketplace.application.dto.common.PageResult;
+import com.capstone.marketplace.application.dto.product.CreateProductCommand;
+import com.capstone.marketplace.application.dto.product.PatchProductCommand;
 import com.capstone.marketplace.application.dto.product.ProductFilter;
+import com.capstone.marketplace.application.dto.product.ProductResult;
 import com.capstone.marketplace.application.dto.product.ProductSearchQuery;
 import com.capstone.marketplace.application.dto.product.SortCriteria;
 import com.capstone.marketplace.application.dto.product.SortField;
+import com.capstone.marketplace.application.dto.product.UpdateProductCommand;
+import com.capstone.marketplace.domain.exception.ForbiddenException;
 import com.capstone.marketplace.domain.exception.InvalidQueryParameterException;
+import com.capstone.marketplace.domain.exception.ResourceNotFoundException;
 import com.capstone.marketplace.domain.model.Product;
 import com.capstone.marketplace.domain.model.User;
 import com.capstone.marketplace.domain.repository.ProductRepository;
@@ -20,6 +26,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -27,6 +34,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -125,6 +133,78 @@ class ProductServiceTest {
         when(userRepository.findAllByIds(any())).thenReturn(List.of());
 
         service.listProducts(query); // não deve lançar exceção
+    }
+
+    @Test
+    @DisplayName("createProduct: associa sellerId do token e salva como ACTIVE")
+    void createProduct_savesActiveProductOwnedBySeller() {
+        when(productRepository.save(any(Product.class))).thenAnswer(inv -> {
+            Product p = inv.getArgument(0);
+            p.setId("prod-1");
+            return p;
+        });
+
+        ProductResult result = service.createProduct("seller-1",
+                new CreateProductCommand("  Teclado RGB  ", "ABNT2", new BigDecimal("250.00"), 10));
+
+        assertThat(result.id()).isEqualTo("prod-1");
+        assertThat(result.name()).isEqualTo("Teclado RGB");
+        assertThat(result.sellerId()).isEqualTo("seller-1");
+        assertThat(result.active()).isTrue();
+    }
+
+    @Test
+    @DisplayName("updateProduct: permite edição pelo vendedor dono")
+    void updateProduct_byOwner_updatesFields() {
+        Product existing = buildProduct("prod-1", "seller-1");
+        when(productRepository.findById("prod-1")).thenReturn(Optional.of(existing));
+        when(productRepository.save(any(Product.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ProductResult result = service.updateProduct("prod-1", "seller-1",
+                new UpdateProductCommand("Teclado V2", "Novo", new BigDecimal("299.90"), 5, true));
+
+        assertThat(result.name()).isEqualTo("Teclado V2");
+        assertThat(result.price()).isEqualByComparingTo("299.90");
+    }
+
+    @Test
+    @DisplayName("updateProduct: lança ForbiddenException quando outro vendedor tenta editar")
+    void updateProduct_byDifferentSeller_throwsForbidden() {
+        Product existing = buildProduct("prod-1", "seller-1");
+        when(productRepository.findById("prod-1")).thenReturn(Optional.of(existing));
+
+        assertThatThrownBy(() -> service.updateProduct("prod-1", "seller-2",
+                new UpdateProductCommand("Hack", "Desc", new BigDecimal("10.00"), 1, true)))
+                .isInstanceOf(ForbiddenException.class)
+                .satisfies(ex -> assertThat(((ForbiddenException) ex).getCode())
+                        .isEqualTo("PRODUCT_OWNERSHIP_REQUIRED"));
+
+        verify(productRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("patchProduct: lança ForbiddenException quando outro vendedor tenta alterar parcialmente")
+    void patchProduct_byDifferentSeller_throwsForbidden() {
+        Product existing = buildProduct("prod-1", "seller-1");
+        when(productRepository.findById("prod-1")).thenReturn(Optional.of(existing));
+
+        assertThatThrownBy(() -> service.patchProduct("prod-1", "seller-2",
+                new PatchProductCommand(null, null, null, null, false)))
+                .isInstanceOf(ForbiddenException.class)
+                .satisfies(ex -> assertThat(((ForbiddenException) ex).getCode())
+                        .isEqualTo("PRODUCT_OWNERSHIP_REQUIRED"));
+
+        verify(productRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("getProductById: lança ResourceNotFoundException quando produto não existe ou está inativo")
+    void getProductById_notFound_throwsException() {
+        when(productRepository.findByIdAndStatus("missing", Product.ProductStatus.ACTIVE))
+                .thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.getProductById("missing"))
+                .isInstanceOf(ResourceNotFoundException.class);
     }
 
     private Product buildProduct(String id, String sellerId) {
