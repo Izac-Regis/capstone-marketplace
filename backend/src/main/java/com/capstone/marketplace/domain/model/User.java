@@ -25,7 +25,11 @@ public class User {
     private Instant updatedAt;
 
     public enum Role {
-        CONSUMER, SELLER
+        CONSUMER, SELLER, ADMIN
+    }
+
+    public boolean hasRole(Role role) {
+        return roles != null && roles.contains(role);
     }
 
     public enum UserStatus {

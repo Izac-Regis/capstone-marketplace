@@ -106,6 +106,9 @@ public class UserService {
         if (roles == null || roles.isEmpty()) {
             return null;
         }
+        if (roles.contains(User.Role.ADMIN)) {
+            return User.Role.ADMIN.name();
+        }
         return roles.contains(User.Role.SELLER) ? User.Role.SELLER.name() : roles.get(0).name();
     }
 

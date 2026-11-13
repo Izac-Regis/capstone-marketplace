@@ -57,9 +57,10 @@ public class SecurityConfig {
                         .accessDeniedHandler((request, response, accessDeniedException) -> {
                             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
                             response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                            ForbiddenReason reason = ForbiddenReason.resolve(request);
                             ErrorResponse errorResponse = new ErrorResponse(
-                                    "FORBIDDEN",
-                                    "Usuário autenticado sem permissão para a operação.",
+                                    reason.code(),
+                                    reason.message(),
                                     null,
                                     Instant.now(),
                                     request.getRequestURI()
@@ -67,16 +68,32 @@ public class SecurityConfig {
                             response.getOutputStream().println(objectMapper.writeValueAsString(errorResponse));
                         })
                 )
+                // Middleware de autorização (nível de rota). Regras avaliadas em ordem: a primeira que casar vence.
+                // As mesmas restrições são repetidas com @PreAuthorize nos controllers (defesa em profundidade);
+                // a titularidade do produto é verificada na camada de aplicação (ProductService).
                 .authorizeHttpRequests(auth -> auth
-                        // Public endpoints
+                        // Pré-flight CORS
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        // Endpoints públicos: cadastro, login, pesquisa/visualização de produtos e categorias
                         .requestMatchers(HttpMethod.POST, "/v1/users").permitAll()
                         .requestMatchers(HttpMethod.POST, "/v1/auth/login").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/v1/products/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/v1/products", "/v1/products/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/v1/categories", "/v1/categories/**").permitAll()
                         // Swagger & Docs
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/api-docs/**").permitAll()
-                        // Actuator
-                        .requestMatchers("/actuator/**").permitAll()
-                        // All others
+                        // Actuator: apenas health/info públicos
+                        .requestMatchers("/actuator/health/**", "/actuator/info").permitAll()
+                        // Administração: somente ADMIN
+                        .requestMatchers("/v1/admin/**").hasRole("ADMIN")
+                        // Gestão de produtos: somente SELLER (titularidade verificada no service)
+                        .requestMatchers(HttpMethod.POST, "/v1/products").hasRole("SELLER")
+                        .requestMatchers(HttpMethod.PUT, "/v1/products/*").hasRole("SELLER")
+                        .requestMatchers(HttpMethod.PATCH, "/v1/products/*").hasRole("SELLER")
+                        .requestMatchers(HttpMethod.GET, "/v1/orders/seller").hasRole("SELLER")
+                        // Compras, carrinho, avaliações, comentários, favoritos, perfil: qualquer usuário autenticado
+                        .requestMatchers("/v1/orders/**", "/v1/cart/**", "/v1/reviews/**").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/v1/products/*/reviews").authenticated()
+                        // Negação por padrão: tudo o que não foi liberado exige autenticação
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
