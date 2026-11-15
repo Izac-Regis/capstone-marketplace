@@ -38,6 +38,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -209,5 +210,55 @@ class AuthzMiddlewareWebTest {
                                 """))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+    }
+
+    @Test
+    @DisplayName("PUT e PATCH /v1/products/{id} exigem autenticação (401) e papel SELLER (403 SELLER_ROLE_REQUIRED)")
+    void productEditionRequiresAuthAndSellerRole() throws Exception {
+        String consumerToken = tokenFor("buyer-1", User.UserStatus.ACTIVE, User.Role.CONSUMER);
+
+        mockMvc.perform(put("/v1/products/prod-1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Teclado","description":"RGB","price":250.00,"stock":10,"isActive":true}
+                                """))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+
+        mockMvc.perform(patch("/v1/products/prod-1")
+                        .header("Authorization", "Bearer " + consumerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"price":200.00}
+                                """))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("SELLER_ROLE_REQUIRED"));
+
+        verifyNoInteractions(productUseCase);
+    }
+
+    @Test
+    @DisplayName("Rotas /v1/admin/** retornam 401 sem token e 403 ADMIN_ROLE_REQUIRED para CONSUMER e SELLER")
+    void adminRoutesRejectUnauthenticatedAndNonAdminUsers() throws Exception {
+        String consumerToken = tokenFor("buyer-1", User.UserStatus.ACTIVE, User.Role.CONSUMER);
+        String sellerToken = tokenFor("seller-1", User.UserStatus.ACTIVE, User.Role.SELLER);
+
+        mockMvc.perform(get("/v1/admin/seller-applications"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+
+        mockMvc.perform(post("/v1/admin/categories")
+                        .header("Authorization", "Bearer " + consumerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Eletrônicos"}
+                                """))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("ADMIN_ROLE_REQUIRED"));
+
+        mockMvc.perform(get("/v1/admin/seller-applications")
+                        .header("Authorization", "Bearer " + sellerToken))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("ADMIN_ROLE_REQUIRED"));
     }
 }
