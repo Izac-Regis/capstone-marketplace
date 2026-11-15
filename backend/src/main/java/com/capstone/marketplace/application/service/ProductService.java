@@ -9,12 +9,17 @@ import com.capstone.marketplace.application.dto.product.ProductResult;
 import com.capstone.marketplace.application.dto.product.ProductSearchQuery;
 import com.capstone.marketplace.application.dto.product.SellerSummary;
 import com.capstone.marketplace.application.dto.product.UpdateProductCommand;
+import com.capstone.marketplace.domain.exception.BadRequestException;
+import com.capstone.marketplace.domain.exception.ForbiddenException;
 import com.capstone.marketplace.domain.exception.InvalidQueryParameterException;
+import com.capstone.marketplace.domain.exception.ResourceNotFoundException;
 import com.capstone.marketplace.domain.model.Product;
 import com.capstone.marketplace.domain.model.User;
 import com.capstone.marketplace.domain.repository.ProductRepository;
 import com.capstone.marketplace.domain.repository.UserRepository;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -25,10 +30,16 @@ public class ProductService {
 
     private final ProductRepository productRepository;
     private final UserRepository userRepository;
+    private final Clock clock;
 
     public ProductService(ProductRepository productRepository, UserRepository userRepository) {
+        this(productRepository, userRepository, Clock.systemUTC());
+    }
+
+    public ProductService(ProductRepository productRepository, UserRepository userRepository, Clock clock) {
         this.productRepository = productRepository;
         this.userRepository = userRepository;
+        this.clock = clock;
     }
 
     public PageResult<ProductDetailResult> listProducts(ProductSearchQuery query) {
@@ -60,19 +71,112 @@ public class ProductService {
     }
 
     public ProductDetailResult getProductById(String productId) {
-        throw new UnsupportedOperationException("A ser implementado");
+        Product product = productRepository.findByIdAndStatus(productId, Product.ProductStatus.ACTIVE)
+                .orElseThrow(ProductService::productNotFound);
+
+        Map<String, String> sellerNames = product.getSellerId() == null
+                ? Map.of()
+                : userRepository.findById(product.getSellerId())
+                        .map(seller -> Map.of(seller.getId(), seller.getName()))
+                        .orElse(Map.of());
+
+        return toDetailResult(product, sellerNames);
     }
 
     public ProductResult createProduct(String sellerId, CreateProductCommand command) {
-        throw new UnsupportedOperationException("A ser implementado");
+        Instant now = Instant.now(clock);
+        Product product = Product.builder()
+                .sellerId(sellerId)
+                .name(validateName(command.name()))
+                .description(command.description())
+                .price(command.price())
+                .stock(command.stock())
+                .images(List.of())
+                .status(Product.ProductStatus.ACTIVE)
+                .createdAt(now)
+                .updatedAt(now)
+                .build();
+
+        return toResult(productRepository.save(product));
     }
 
     public ProductResult updateProduct(String productId, String sellerId, UpdateProductCommand command) {
-        throw new UnsupportedOperationException("A ser implementado");
+        Product product = loadOwnedProduct(productId, sellerId);
+
+        product.setName(validateName(command.name()));
+        product.setDescription(command.description());
+        product.setPrice(command.price());
+        product.setStock(command.stock());
+        product.setStatus(toStatus(command.active()));
+        product.setUpdatedAt(Instant.now(clock));
+
+        return toResult(productRepository.save(product));
     }
 
     public ProductResult patchProduct(String productId, String sellerId, PatchProductCommand command) {
-        throw new UnsupportedOperationException("A ser implementado");
+        Product product = loadOwnedProduct(productId, sellerId);
+
+        if (command.name() != null) {
+            product.setName(validateName(command.name()));
+        }
+        if (command.description() != null) {
+            product.setDescription(command.description());
+        }
+        if (command.price() != null) {
+            product.setPrice(command.price());
+        }
+        if (command.stock() != null) {
+            product.setStock(command.stock());
+        }
+        if (command.active() != null) {
+            product.setStatus(toStatus(command.active()));
+        }
+        product.setUpdatedAt(Instant.now(clock));
+
+        return toResult(productRepository.save(product));
+    }
+
+    /**
+     * Carrega o produto e garante que o vendedor autenticado é o seu dono.
+     * A identidade do vendedor vem sempre do token (nunca do corpo da requisição).
+     */
+    private Product loadOwnedProduct(String productId, String sellerId) {
+        Product product = productRepository.findById(productId)
+                .orElseThrow(ProductService::productNotFound);
+
+        if (sellerId == null || !sellerId.equals(product.getSellerId())) {
+            throw new ForbiddenException(
+                    "PRODUCT_OWNERSHIP_REQUIRED",
+                    "Somente o vendedor que cadastrou o produto pode editá-lo."
+            );
+        }
+        return product;
+    }
+
+    private static String validateName(String name) {
+        if (name == null || name.isBlank()) {
+            throw new BadRequestException("INVALID_PRODUCT_NAME", "O nome do produto é obrigatório.");
+        }
+        return name.trim();
+    }
+
+    private static Product.ProductStatus toStatus(Boolean active) {
+        return Boolean.FALSE.equals(active) ? Product.ProductStatus.INACTIVE : Product.ProductStatus.ACTIVE;
+    }
+
+    private static ResourceNotFoundException productNotFound() {
+        return new ResourceNotFoundException("PRODUCT_NOT_FOUND", "Produto não encontrado.");
+    }
+
+    private static ProductResult toResult(Product p) {
+        return new ProductResult(
+                p.getId(),
+                p.getName(),
+                p.getDescription(),
+                p.getPrice(),
+                p.getStock(),
+                p.getStatus() == Product.ProductStatus.ACTIVE,
+                p.getSellerId());
     }
 
     private ProductDetailResult toDetailResult(Product p, Map<String, String> sellerNames) {
