@@ -325,8 +325,10 @@ GET /api/v1/products?sort=-createdAt,name
 
 ## Segurança
 
-- `SecurityConfig` configura autenticação stateless, CORS, BCrypt e as rotas públicas.
-- `JwtAuthenticationFilter` valida o token Bearer e popula o contexto de segurança.
+- `SecurityConfig` configura autenticação stateless, CORS, BCrypt, as rotas públicas e o controle de acesso por papel (`CONSUMER`, `SELLER`, `ADMIN`).
+- `JwtAuthenticationFilter` valida o token Bearer, recarrega o usuário para aplicar papéis e status atuais (rejeitando contas `INACTIVE`/`SUSPENDED`) e popula o contexto de segurança.
+- `ForbiddenReason` traduz negações de acesso `403` em códigos específicos (`ADMIN_ROLE_REQUIRED`, `SELLER_ROLE_REQUIRED`, `FORBIDDEN`).
+- `AdminAccountInitializer` cria a conta `ADMIN` inicial na subida da aplicação quando `ADMIN_EMAIL` e `ADMIN_PASSWORD` estão definidos.
 - `JwtTokenProvider` gera e valida os tokens.
 - `CustomUserDetailsService` carrega usuários via `domain.repository.UserRepository`.
 - `UserPrincipal` utiliza o modelo de domínio `User`.
@@ -337,7 +339,53 @@ Rotas públicas:
 - `POST /v1/users`
 - `POST /v1/auth/login`
 - `GET /v1/products/**`
-- Swagger, OpenAPI e Actuator
+- `GET /v1/categories/**`
+- Swagger, OpenAPI e Actuator (`/actuator/health/**`, `/actuator/info`)
+
+### Exemplos de consultas (Autenticação e Autorização)
+
+```bash
+# 1. Pesquisa de produtos (público, sem token -> 200 OK)
+curl -i http://localhost:8080/api/v1/products
+
+# 2. Checkout sem token -> 401 UNAUTHORIZED
+curl -i -X POST http://localhost:8080/api/v1/orders/checkout \
+  -H "Content-Type: application/json" \
+  -d '{"paymentMethod":"PIX"}'
+
+# 3. Avaliar produto sem token -> 401 UNAUTHORIZED
+curl -i -X POST http://localhost:8080/api/v1/products/651f8a2b3c1d4e5f6a7b0001/reviews \
+  -H "Content-Type: application/json" \
+  -d '{"nota":5,"comment":"Excelente"}'
+
+# 4. Criar produto como CONSUMER -> 403 SELLER_ROLE_REQUIRED
+curl -i -X POST http://localhost:8080/api/v1/products \
+  -H "Authorization: Bearer $CONSUMER_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Teclado RGB","description":"ABNT2","price":250.00,"stock":10}'
+
+# 5. Editar produto de outro vendedor -> 403 PRODUCT_OWNERSHIP_REQUIRED
+curl -i -X PUT http://localhost:8080/api/v1/products/651f8a2b3c1d4e5f6a7b0001 \
+  -H "Authorization: Bearer $OTHER_SELLER_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Alterado","description":"Desc","price":100.00,"stock":1,"isActive":true}'
+
+# 6. Listar solicitações de vendedor sem papel ADMIN -> 403 ADMIN_ROLE_REQUIRED
+curl -i http://localhost:8080/api/v1/admin/seller-applications \
+  -H "Authorization: Bearer $SELLER_TOKEN"
+
+# 7. Criar categoria como ADMIN -> 201 Created
+curl -i -X POST http://localhost:8080/api/v1/admin/categories \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Eletrônicos","description":"Hardware e acessórios"}'
+
+# 8. Listar e aprovar solicitação de vendedor como ADMIN -> 200 OK
+curl -i "http://localhost:8080/api/v1/admin/seller-applications?status=PENDING" \
+  -H "Authorization: Bearer $ADMIN_TOKEN"
+curl -i -X PATCH http://localhost:8080/api/v1/admin/seller-applications/{applicationId}/approve \
+  -H "Authorization: Bearer $ADMIN_TOKEN"
+```
 
 ## Como adicionar uma nova funcionalidade
 
