@@ -154,4 +154,25 @@ describe("HttpProductRepository", () => {
       repository.list({ minPrice: 300, maxPrice: 100 }),
     ).rejects.toThrow("minPrice cannot be greater than maxPrice");
   });
+
+  it("patch: inativa produto enviando isActive=false sem exclusão física", async () => {
+    vi.mocked(http.patch).mockResolvedValueOnce({
+      id: "prod-1",
+      name: "Teclado RGB",
+      description: "ABNT2",
+      price: 250,
+      stock: 10,
+      isActive: false,
+      sellerId: "seller-1",
+    });
+
+    const result = await repository.patch("prod-1", { isActive: false });
+
+    expect(http.patch).toHaveBeenCalledWith("/v1/products/prod-1", {
+      body: { isActive: false },
+    });
+    expect(http.delete).not.toHaveBeenCalled();
+    expect(result.isActive).toBe(false);
+    expect(result.id).toBe("prod-1");
+  });
 });
