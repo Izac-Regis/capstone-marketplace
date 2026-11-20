@@ -23,6 +23,7 @@ import com.capstone.marketplace.application.usecase.UserUseCase;
 import com.capstone.marketplace.domain.repository.CartItemRepository;
 import com.capstone.marketplace.domain.repository.CartRepository;
 import com.capstone.marketplace.domain.repository.CategoryRepository;
+import com.capstone.marketplace.domain.repository.FavoriteRepository;
 import com.capstone.marketplace.domain.repository.OrderItemRepository;
 import com.capstone.marketplace.domain.repository.OrderRepository;
 import com.capstone.marketplace.domain.repository.ProductRepository;
@@ -76,8 +77,9 @@ public class UseCaseConfig {
     }
 
     @Bean
-    public FavoriteService favoriteService() {
-        return new FavoriteService();
+    public FavoriteService favoriteService(FavoriteRepository favoriteRepository,
+                                           ProductRepository productRepository) {
+        return new FavoriteService(favoriteRepository, productRepository);
     }
 
     @Bean
