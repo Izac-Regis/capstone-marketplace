@@ -198,6 +198,26 @@ class ProductServiceTest {
     }
 
     @Test
+    @DisplayName("getProductById: retorna detalhe do produto ativo com vendedor")
+    void getProductById_activeProduct_returnsDetail() {
+        Product product = buildProduct("prod-1", "seller-1");
+        when(productRepository.findByIdAndStatus("prod-1", Product.ProductStatus.ACTIVE))
+                .thenReturn(Optional.of(product));
+        when(userRepository.findById("seller-1"))
+                .thenReturn(Optional.of(buildUser("seller-1", "Loja Oficial")));
+
+        var result = service.getProductById("prod-1");
+
+        assertThat(result).isNotNull();
+        assertThat(result.id()).isEqualTo("prod-1");
+        assertThat(result.name()).isEqualTo("Product prod-1");
+        assertThat(result.active()).isTrue();
+        assertThat(result.seller()).isNotNull();
+        assertThat(result.seller().id()).isEqualTo("seller-1");
+        assertThat(result.seller().name()).isEqualTo("Loja Oficial");
+    }
+
+    @Test
     @DisplayName("getProductById: lança ResourceNotFoundException quando produto não existe ou está inativo")
     void getProductById_notFound_throwsException() {
         when(productRepository.findByIdAndStatus("missing", Product.ProductStatus.ACTIVE))

@@ -308,6 +308,36 @@ class ProductListIntegrationTest {
                 .andExpect(jsonPath("$.errors[0].source.parameter", is("filter[minPrice]")));
     }
 
+    // detalhe
+
+    @Test
+    @DisplayName("GET /v1/products/{id}: retorna detalhe de produto ativo")
+    void getById_activeProduct_returnsDetail() throws Exception {
+        mockMvc.perform(get("/v1/products/p1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id", is("p1")))
+                .andExpect(jsonPath("$.name", is("Red Boots")))
+                .andExpect(jsonPath("$.price", is(150.00)))
+                .andExpect(jsonPath("$.stock", is(5)))
+                .andExpect(jsonPath("$.isActive", is(true)))
+                .andExpect(jsonPath("$.seller.id", is(SELLER_ID)))
+                .andExpect(jsonPath("$.seller.name", is("Loja do João")));
+    }
+
+    @Test
+    @DisplayName("GET /v1/products/{id}: produto inativo retorna 404")
+    void getById_inactiveProduct_returns404() throws Exception {
+        mockMvc.perform(get("/v1/products/p5"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("GET /v1/products/{id}: produto inexistente retorna 404")
+    void getById_missingProduct_returns404() throws Exception {
+        mockMvc.perform(get("/v1/products/does-not-exist"))
+                .andExpect(status().isNotFound());
+    }
+
     // helpers
     private ProductDocument product(String id, String sellerId, String name, String category,
                                     BigDecimal price, int stock, Product.ProductStatus status,
