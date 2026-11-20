@@ -42,6 +42,20 @@ interface JsonApiProductListResponse {
   };
 }
 
+interface ProductDetailApiResponse {
+  id: string;
+  name: string;
+  description: string | null;
+  price: number;
+  stock: number;
+  isActive?: boolean;
+  active?: boolean;
+  category?: string;
+  images?: string[];
+  createdAt?: string;
+  seller?: { id: string; name: string } | null;
+}
+
 export class HttpProductRepository implements ProductRepository {
   constructor(private readonly http: HttpClient) {}
 
@@ -109,8 +123,25 @@ export class HttpProductRepository implements ProductRepository {
     return response as Page<Product>;
   }
 
-  getById(productId: string): Promise<Product> {
-    return this.http.get<Product>(`/v1/products/${encodeURIComponent(productId)}`);
+  async getById(productId: string): Promise<Product> {
+    const response = await this.http.get<ProductDetailApiResponse>(
+      `/v1/products/${encodeURIComponent(productId)}`,
+    );
+
+    return {
+      id: response.id,
+      name: response.name,
+      description: response.description ?? null,
+      price: Number(response.price),
+      stock: response.stock,
+      isActive: response.isActive ?? response.active ?? true,
+      category: response.category,
+      images: response.images ?? [],
+      createdAt: response.createdAt,
+      seller: response.seller
+        ? { id: response.seller.id ?? "", name: response.seller.name ?? "" }
+        : undefined,
+    };
   }
 
   create(input: CreateProductInput): Promise<ProductSummary> {

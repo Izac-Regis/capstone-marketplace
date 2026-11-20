@@ -155,6 +155,34 @@ describe("HttpProductRepository", () => {
     ).rejects.toThrow("minPrice cannot be greater than maxPrice");
   });
 
+  it("getById: consulta detalhe e normaliza ProductDetailResponse", async () => {
+    vi.mocked(http.get).mockResolvedValueOnce({
+      id: "prod-1",
+      name: "Nike React Flyknit",
+      description: "Tênis de corrida",
+      price: 180,
+      stock: 10,
+      isActive: true,
+      seller: { id: "seller-1", name: "Loja Oficial" },
+    });
+
+    const product = await repository.getById("prod-1");
+
+    expect(http.get).toHaveBeenCalledWith("/v1/products/prod-1");
+    expect(product.id).toBe("prod-1");
+    expect(product.name).toBe("Nike React Flyknit");
+    expect(product.price).toBe(180);
+    expect(product.isActive).toBe(true);
+    expect(product.seller).toEqual({ id: "seller-1", name: "Loja Oficial" });
+  });
+
+  it("getById: propaga erro quando produto não é encontrado/inválido", async () => {
+    vi.mocked(http.get).mockRejectedValueOnce(new Error("not found"));
+
+    await expect(repository.getById("missing")).rejects.toThrow("not found");
+    expect(http.get).toHaveBeenCalledWith("/v1/products/missing");
+  });
+
   it("patch: inativa produto enviando isActive=false sem exclusão física", async () => {
     vi.mocked(http.patch).mockResolvedValueOnce({
       id: "prod-1",
