@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { ProductCard } from "./components/product-card";
@@ -6,47 +6,64 @@ import { CategoryCards } from "./components/category-cards";
 import { FilterBar } from "./components/filter-bar";
 import { SearchHistory } from "./components/search-history";
 
-describe("Componentes de Catálogo e Filtragem (Figma)", () => {
-  it("renderiza o ProductCard com preço, título e badge Featured", () => {
+vi.mock("@/presentation/viewmodels/use-categories", () => ({
+  useCategories: () => ({
+    categories: [
+      { id: "1", name: "Casa e Cozinha", slug: "casa-e-cozinha" },
+      { id: "2", name: "Eletrônicos", slug: "eletronicos" },
+      { id: "3", name: "Esporte e Lazer", slug: "esporte-e-lazer" },
+      { id: "4", name: "Livros", slug: "livros" },
+      { id: "5", name: "Moda", slug: "moda" },
+    ],
+    isLoading: false,
+    isError: false,
+    error: null,
+    refetch: vi.fn(),
+  }),
+}));
+
+describe("Componentes de Catálogo e Filtragem", () => {
+  it("renderiza o ProductCard com preço em BRL, título e badge de destaque", () => {
     const html = renderToString(
       createElement(ProductCard, {
         product: {
           id: "prod-1",
-          name: "Nike React Flyknit",
-          description: "Tênis esportivo",
+          name: "Tênis esportivo",
+          description: "Confortável para corrida",
           price: 180,
           stock: 10,
           isActive: true,
-          category: "Sports",
+          category: "Esporte e Lazer",
           images: [],
           seller: { id: "seller-1", name: "Loja Oficial" },
         },
       }),
     );
 
-    expect(html).toContain("Nike React Flyknit");
-    expect(html).toContain("USD 180.00");
-    expect(html).toContain("Featured");
-    expect(html).toContain("Sports");
+    expect(html).toContain("Tênis esportivo");
+    expect(html).toContain("R$");
+    expect(html).toContain("180,00");
+    expect(html).toContain("Destaque");
+    expect(html).toContain("Esporte e Lazer");
   });
 
-  it("renderiza as 6 categorias coloridas do Figma 13", () => {
+  it("renderiza as categorias reais do backend", () => {
     const html = renderToString(
       createElement(CategoryCards, {
-        selectedCategory: "gym",
+        selectedCategory: "Eletrônicos",
         onSelectCategory: () => {},
       }),
     );
 
-    expect(html).toContain("gym");
-    expect(html).toContain("Beauty");
-    expect(html).toContain("Gadgets");
-    expect(html).toContain("Games");
-    expect(html).toContain("Dine");
-    expect(html).toContain("Sports");
+    expect(html).toContain("Categorias");
+    expect(html).toContain("Casa e Cozinha");
+    expect(html).toContain("Eletrônicos");
+    expect(html).toContain("Esporte e Lazer");
+    expect(html).toContain("Livros");
+    expect(html).toContain("Moda");
   });
 
-  it("renderiza a barra de ordenação e filtro do Figma 14", () => {
+  it("renderiza a barra de ordenação e filtros", () => {
     const html = renderToString(
       createElement(FilterBar, {
         sort: "-createdAt",
@@ -56,23 +73,22 @@ describe("Componentes de Catálogo e Filtragem (Figma)", () => {
       }),
     );
 
-    expect(html).toContain("Sort By:");
-    expect(html).toContain("Filter");
-    expect(html).toContain("Popularity");
+    expect(html).toContain("Ordenar por:");
+    expect(html).toContain("Filtros");
+    expect(html).toContain("Mais recentes");
     expect(html).toContain("2");
   });
 
-  it("renderiza os chips de histórico de busca do Figma 13", () => {
+  it("renderiza o histórico de busca em português", () => {
     const html = renderToString(
       createElement(SearchHistory, {
         onSelectTerm: () => {},
       }),
     );
 
-    expect(html).toContain("Search History");
-    expect(html).toContain("Nike React Flykit");
-    expect(html).toContain("Bose Headphones");
-    expect(html).toContain("Galaxy A9");
+    expect(html).toContain("Histórico de busca");
+    expect(html).toContain("Limpar");
+    expect(html).toContain("Fone");
+    expect(html).toContain("Notebook");
   });
 });
-

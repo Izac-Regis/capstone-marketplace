@@ -1,61 +1,49 @@
 "use client";
 
+import { useCategories } from "@/presentation/viewmodels/use-categories";
+
 interface TopProductsBannerProps {
   onCategoryQuickFilter: (category: string) => void;
 }
 
 export function TopProductsBanner({ onCategoryQuickFilter }: TopProductsBannerProps) {
+  const { categories } = useCategories();
+
+  const picks = categories.slice(0, 3);
+  if (picks.length === 0) {
+    return null;
+  }
+
+  const styles = [
+    "from-teal-300 to-emerald-500",
+    "from-rose-400 to-red-500",
+    "from-amber-300 to-orange-500",
+  ];
+
   return (
     <section className="mb-8">
       <h2 className="mb-3 text-xs font-semibold text-slate-800">
-        Top Products in March / Top Produtos!
+        Destaques por categoria
       </h2>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        {/* Card 1 - Verde */}
-        <div
-          onClick={() => onCategoryQuickFilter("Fashion")}
-          className="relative flex h-36 cursor-pointer flex-col justify-end overflow-hidden rounded-3xl bg-linear-to-b from-teal-300 to-emerald-400 p-4 text-white shadow-sm transition hover:shadow-md"
-        >
-          <div className="relative z-10">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-teal-950/80">
-              Men&apos;s Fashion
-            </span>
-            <p className="text-xs font-extrabold uppercase leading-tight text-white drop-shadow-xs">
-              Find Popular Deals as Low as $20.00
-            </p>
-          </div>
-        </div>
-
-        {/* Card 2 - Vermelho com destaque */}
-        <div
-          onClick={() => onCategoryQuickFilter("Sports")}
-          className="relative flex h-36 cursor-pointer flex-col justify-end overflow-hidden rounded-3xl bg-linear-to-b from-rose-400 to-red-500 p-4 text-white shadow-sm transition hover:shadow-md"
-        >
-          <div className="relative z-10">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-red-950/80">
-              Men&apos;s Fashion
-            </span>
-            <p className="text-xs font-extrabold uppercase leading-tight text-white drop-shadow-xs">
-              Find Popular Deals as Low as $20.00
-            </p>
-          </div>
-        </div>
-
-        {/* Card 3 - Verde/Turquesa */}
-        <div
-          onClick={() => onCategoryQuickFilter("Fashion")}
-          className="relative flex h-36 cursor-pointer flex-col justify-end overflow-hidden rounded-3xl bg-linear-to-b from-emerald-300 to-teal-400 p-4 text-white shadow-sm transition hover:shadow-md"
-        >
-          <div className="relative z-10">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-950/80">
-              Men&apos;s Fashion
-            </span>
-            <p className="text-xs font-extrabold uppercase leading-tight text-white drop-shadow-xs">
-              Find Popular Deals as Low as $20.00
-            </p>
-          </div>
-        </div>
+        {picks.map((cat, index) => (
+          <button
+            key={cat.id}
+            type="button"
+            onClick={() => onCategoryQuickFilter(cat.name)}
+            className={`relative flex h-32 cursor-pointer flex-col justify-end overflow-hidden rounded-3xl bg-linear-to-b p-4 text-left text-white shadow-sm transition hover:shadow-md ${styles[index % styles.length]}`}
+          >
+            <div className="relative z-10">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-white/90">
+                {cat.name}
+              </span>
+              <p className="mt-1 text-xs font-extrabold uppercase leading-tight text-white drop-shadow-xs">
+                Ver ofertas em {cat.name}
+              </p>
+            </div>
+          </button>
+        ))}
       </div>
     </section>
   );

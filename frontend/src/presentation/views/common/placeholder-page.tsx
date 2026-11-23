@@ -17,35 +17,35 @@ export function PlaceholderPage({
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-brand-600 text-xs font-semibold tracking-wide uppercase">
-          Estrutura base
+        <p className="text-brand-600 text-xs font-semibold uppercase tracking-wide">
+          Página em construção
         </p>
-        <h1 className="text-slate-900 mt-1 text-2xl font-semibold">{title}</h1>
-        <p className="text-slate-600 mt-2 max-w-2xl text-sm">{description}</p>
-        <code className="text-slate-700 mt-3 inline-block rounded bg-slate-100 px-2 py-1 text-xs">
+        <h1 className="mt-1 text-2xl font-semibold text-slate-900">{title}</h1>
+        <p className="mt-2 max-w-2xl text-sm text-slate-600">{description}</p>
+        <code className="mt-3 inline-block rounded bg-slate-100 px-2 py-1 text-xs text-slate-700">
           {route}
         </code>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>O que implementar aqui</CardTitle>
+          <CardTitle>Próximos passos</CardTitle>
         </CardHeader>
         <CardContent>
-          <ul className="text-slate-600 list-disc space-y-1 pl-5 text-sm">
+          <ul className="list-disc space-y-1 pl-5 text-sm text-slate-600">
             {checklist.map((item) => (
               <li key={item}>{item}</li>
             ))}
           </ul>
-          <p className="text-slate-500 mt-4 text-sm">
-            Passo a passo em{" "}
+          <p className="mt-4 text-sm text-slate-500">
+            Consulte o passo a passo em{" "}
             <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs">frontend/README.md</code>.
           </p>
         </CardContent>
       </Card>
 
       <Link href="/" className="text-brand-600 hover:text-brand-700 text-sm font-medium">
-        ← Voltar para a home
+        ← Voltar para o início
       </Link>
     </div>
   );

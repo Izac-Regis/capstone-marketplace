@@ -1,6 +1,7 @@
 import type { Product } from "@/domain/entities/product";
 import { Button } from "@/presentation/components/ui/button";
 import { Card, CardContent } from "@/presentation/components/ui/card";
+import { formatCurrencyBRL } from "@/presentation/lib/format";
 
 export interface SellerProductItemProps {
   product: Product;
@@ -13,7 +14,7 @@ export function SellerProductItem({
   onInactivate,
   isInactivating = false,
 }: SellerProductItemProps) {
-  const price = Number(product.price).toFixed(2);
+  const price = formatCurrencyBRL(Number(product.price));
 
   return (
     <Card data-testid="seller-product-item">
@@ -40,7 +41,7 @@ export function SellerProductItem({
           ) : null}
           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
             <span>
-              <span className="font-medium text-slate-700">Preço:</span> R$ {price}
+              <span className="font-medium text-slate-700">Preço:</span> {price}
             </span>
             <span>
               <span className="font-medium text-slate-700">Estoque:</span>{" "}

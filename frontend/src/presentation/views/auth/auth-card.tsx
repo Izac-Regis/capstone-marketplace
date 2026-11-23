@@ -29,7 +29,7 @@ export function AuthCard({ initialTab = "login" }: AuthCardProps) {
 
   return (
     <>
-      <div className="mx-auto w-full max-w-[420px] rounded-[32px] border border-slate-100 bg-white p-7 shadow-xl shadow-slate-200/50 sm:p-9 transition-all">
+      <div className="mx-auto w-full max-w-[420px] rounded-[32px] border border-slate-100 bg-white p-7 shadow-xl shadow-slate-200/50 transition-all sm:p-9">
         <div className="flex justify-center">
           <div className="relative h-20 w-20 overflow-hidden rounded-2xl shadow-sm">
             <Image
@@ -50,7 +50,7 @@ export function AuthCard({ initialTab = "login" }: AuthCardProps) {
               activeTab === "login" ? "text-slate-900" : "text-slate-400 hover:text-slate-600"
             }`}
           >
-            Login
+            Entrar
             {activeTab === "login" && (
               <span className="absolute bottom-0 left-0 right-0 h-[3px] rounded-full bg-[#3B66F5]" />
             )}
@@ -63,7 +63,7 @@ export function AuthCard({ initialTab = "login" }: AuthCardProps) {
               activeTab === "signup" ? "text-slate-900" : "text-slate-400 hover:text-slate-600"
             }`}
           >
-            Sign Up
+            Criar conta
             {activeTab === "signup" && (
               <span className="absolute bottom-0 left-0 right-0 h-[3px] rounded-full bg-[#3B66F5]" />
             )}
@@ -74,7 +74,7 @@ export function AuthCard({ initialTab = "login" }: AuthCardProps) {
           <div className="mt-6 animate-in fade-in duration-200">
             <div className="flex items-center justify-between border-b border-slate-50 pb-4">
               <div>
-                <p className="text-xs font-medium text-slate-400">Hello again,</p>
+                <p className="text-xs font-medium text-slate-400">Olá novamente,</p>
                 <h2 className="text-lg font-bold text-slate-800">
                   Informe suas credenciais
                 </h2>
@@ -92,7 +92,7 @@ export function AuthCard({ initialTab = "login" }: AuthCardProps) {
                 <div>
                   <label
                     htmlFor="login-email"
-                    className="block text-[11px] font-semibold text-slate-600 mb-1"
+                    className="mb-1 block text-[11px] font-semibold text-slate-600"
                   >
                     E-mail
                   </label>
@@ -114,9 +114,9 @@ export function AuthCard({ initialTab = "login" }: AuthCardProps) {
               <div>
                 <label
                   htmlFor="login-password"
-                  className="block text-[11px] font-semibold text-slate-600 mb-1"
+                  className="mb-1 block text-[11px] font-semibold text-slate-600"
                 >
-                  Password
+                  Senha
                 </label>
                 <div className="relative">
                   <input
@@ -168,7 +168,7 @@ export function AuthCard({ initialTab = "login" }: AuthCardProps) {
                 disabled={loginVm.isLoading}
                 className="mt-2 flex h-12 w-full items-center justify-center rounded-2xl bg-[#3B66F5] text-sm font-semibold text-white shadow-lg shadow-blue-500/35 transition hover:bg-blue-600 hover:shadow-blue-500/50 active:scale-[0.99] disabled:opacity-60"
               >
-                {loginVm.isLoading ? "Entrando..." : "Login"}
+                {loginVm.isLoading ? "Entrando..." : "Entrar"}
               </button>
 
               <div className="text-center">
@@ -176,7 +176,7 @@ export function AuthCard({ initialTab = "login" }: AuthCardProps) {
                   href="/forgot-password"
                   className="text-xs font-medium text-blue-500 transition hover:underline"
                 >
-                  Forgot Password?
+                  Esqueceu a senha?
                 </Link>
               </div>
             </form>
@@ -185,7 +185,7 @@ export function AuthCard({ initialTab = "login" }: AuthCardProps) {
               <button
                 type="button"
                 onClick={() => handleOpenOAuth("twitter")}
-                className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-500 transition hover:bg-sky-100 hover:scale-105 active:scale-95"
+                className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-500 transition hover:scale-105 hover:bg-sky-100 active:scale-95"
                 title="Twitter"
               >
                 <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24">
@@ -196,7 +196,7 @@ export function AuthCard({ initialTab = "login" }: AuthCardProps) {
               <button
                 type="button"
                 onClick={() => handleOpenOAuth("facebook")}
-                className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600 transition hover:bg-blue-100 hover:scale-105 active:scale-95"
+                className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600 transition hover:scale-105 hover:bg-blue-100 active:scale-95"
                 title="Facebook"
               >
                 <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24">
@@ -207,7 +207,7 @@ export function AuthCard({ initialTab = "login" }: AuthCardProps) {
               <button
                 type="button"
                 onClick={() => handleOpenOAuth("google")}
-                className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50 text-red-500 transition hover:bg-red-100 hover:scale-105 active:scale-95"
+                className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50 text-red-500 transition hover:scale-105 hover:bg-red-100 active:scale-95"
                 title="Google"
               >
                 <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24">
@@ -221,7 +221,7 @@ export function AuthCard({ initialTab = "login" }: AuthCardProps) {
         {activeTab === "signup" && (
           <div className="mt-6 animate-in fade-in duration-200">
             <h3 className="text-center text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Manual Sign Up
+              Cadastro manual
             </h3>
 
             {registerVm.errorMessage && (
@@ -234,20 +234,20 @@ export function AuthCard({ initialTab = "login" }: AuthCardProps) {
               <div>
                 <label
                   htmlFor="signup-name"
-                  className="block text-[11px] font-semibold text-slate-600 mb-1"
+                  className="mb-1 block text-[11px] font-semibold text-slate-600"
                 >
-                  Username
+                  Nome completo
                 </label>
                 <div className="relative">
                   <input
                     id="signup-name"
                     type="text"
-                    placeholder="John Appleseed"
+                    placeholder="Seu nome"
                     {...registerVm.form.register("name")}
                     className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 pr-10 text-sm text-slate-800 placeholder-slate-400 shadow-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                   />
                   {registerVm.form.watch("name")?.length >= 2 && (
-                    <div className="absolute inset-y-0 right-0 flex items-center pr-3.5 pointer-events-none">
+                    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3.5">
                       <span className="flex h-5 w-5 items-center justify-center rounded-md bg-rose-100 text-rose-500">
                         <svg
                           className="h-3 w-3"
@@ -276,15 +276,15 @@ export function AuthCard({ initialTab = "login" }: AuthCardProps) {
               <div>
                 <label
                   htmlFor="signup-email"
-                  className="block text-[11px] font-semibold text-slate-600 mb-1"
+                  className="mb-1 block text-[11px] font-semibold text-slate-600"
                 >
-                  Email
+                  E-mail
                 </label>
                 <div className="relative">
                   <input
                     id="signup-email"
                     type="email"
-                    placeholder="john@exemplo.com"
+                    placeholder="seu@email.com"
                     {...registerVm.form.register("email")}
                     className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-800 placeholder-slate-400 shadow-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                   />
@@ -299,9 +299,9 @@ export function AuthCard({ initialTab = "login" }: AuthCardProps) {
               <div>
                 <label
                   htmlFor="signup-password"
-                  className="block text-[11px] font-semibold text-slate-600 mb-1"
+                  className="mb-1 block text-[11px] font-semibold text-slate-600"
                 >
-                  Password
+                  Senha
                 </label>
                 <div className="relative">
                   <input
@@ -351,9 +351,9 @@ export function AuthCard({ initialTab = "login" }: AuthCardProps) {
               <div>
                 <label
                   htmlFor="signup-confirm-password"
-                  className="block text-[11px] font-semibold text-slate-600 mb-1"
+                  className="mb-1 block text-[11px] font-semibold text-slate-600"
                 >
-                  Confirm Password
+                  Confirmar senha
                 </label>
                 <div className="relative">
                   <input
@@ -407,17 +407,17 @@ export function AuthCard({ initialTab = "login" }: AuthCardProps) {
                 disabled={registerVm.isLoading}
                 className="mt-2 flex h-12 w-full items-center justify-center rounded-2xl bg-[#3B66F5] text-sm font-semibold text-white shadow-lg shadow-blue-500/35 transition hover:bg-blue-600 hover:shadow-blue-500/50 active:scale-[0.99] disabled:opacity-60"
               >
-                {registerVm.isLoading ? "Cadastrando..." : "Sign Up"}
+                {registerVm.isLoading ? "Cadastrando..." : "Criar conta"}
               </button>
             </form>
 
             <div className="mt-6 text-center">
-              <p className="text-xs font-medium text-slate-400">Connect with Social Media</p>
+              <p className="text-xs font-medium text-slate-400">Conecte-se com redes sociais</p>
               <div className="mt-3 flex items-center justify-center gap-4">
                 <button
                   type="button"
                   onClick={() => handleOpenOAuth("twitter")}
-                  className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-500 transition hover:bg-sky-100 hover:scale-105 active:scale-95"
+                  className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-500 transition hover:scale-105 hover:bg-sky-100 active:scale-95"
                   title="Twitter"
                 >
                   <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24">
@@ -428,7 +428,7 @@ export function AuthCard({ initialTab = "login" }: AuthCardProps) {
                 <button
                   type="button"
                   onClick={() => handleOpenOAuth("facebook")}
-                  className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600 transition hover:bg-blue-100 hover:scale-105 active:scale-95"
+                  className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600 transition hover:scale-105 hover:bg-blue-100 active:scale-95"
                   title="Facebook"
                 >
                   <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24">
@@ -439,7 +439,7 @@ export function AuthCard({ initialTab = "login" }: AuthCardProps) {
                 <button
                   type="button"
                   onClick={() => handleOpenOAuth("google")}
-                  className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50 text-red-500 transition hover:bg-red-100 hover:scale-105 active:scale-95"
+                  className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50 text-red-500 transition hover:scale-105 hover:bg-red-100 active:scale-95"
                   title="Google"
                 >
                   <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24">

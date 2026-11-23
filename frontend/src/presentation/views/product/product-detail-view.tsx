@@ -6,6 +6,7 @@ import type { Page } from "@/domain/entities/common";
 import type { Product } from "@/domain/entities/product";
 import type { Review } from "@/domain/entities/review";
 import { getErrorMessage } from "@/presentation/lib/error-message";
+import { formatCurrencyBRL } from "@/presentation/lib/format";
 import { useSession } from "@/presentation/viewmodels/use-session";
 import { useAddToCart } from "@/presentation/viewmodels/use-add-to-cart";
 import { useProductFavorite } from "@/presentation/viewmodels/use-product-favorite";
@@ -39,7 +40,7 @@ export function ProductDetailView({
   const [comment, setComment] = useState("");
   const [localReviews, setLocalReviews] = useState<Review[]>(reviews.content ?? []);
 
-  const price = Number(product.price).toFixed(2);
+  const price = formatCurrencyBRL(Number(product.price));
   const outOfStock = (product.stock ?? 0) <= 0;
   const inactive = product.isActive === false;
 
@@ -111,7 +112,7 @@ export function ProductDetailView({
           </div>
 
           <div className="space-y-1 text-sm text-slate-700">
-            <p><span className="font-semibold">Preço:</span> USD {price}</p>
+            <p><span className="font-semibold">Preço:</span> {price}</p>
             <p><span className="font-semibold">Estoque:</span> {product.stock}</p>
             <p>
               <span className="font-semibold">Vendedor:</span>{" "}
@@ -138,7 +139,7 @@ export function ProductDetailView({
             ) : (
               <div className="flex flex-wrap items-center gap-3">
                 <label className="text-sm text-slate-700">
-                  Qtd.
+                  Quantidade
                   <input
                     type="number"
                     min={1}
@@ -166,7 +167,7 @@ export function ProductDetailView({
             <h2 className="text-sm font-semibold text-slate-900">Favoritos</h2>
             {!isAuthenticated ? (
               <p className="text-sm text-slate-600">
-                <Link href="/login" className="font-medium text-blue-600 hover:underline">Entre</Link> para favoritar.
+                <Link href="/login" className="font-medium text-blue-600 hover:underline">Entre</Link> para favoritar este produto.
               </p>
             ) : (
               <button

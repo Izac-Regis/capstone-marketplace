@@ -53,7 +53,8 @@ describe("Página de detalhe do produto", () => {
     );
 
     expect(html).toContain("Nike React Flyknit");
-    expect(html).toContain("180.00");
+    expect(html).toContain("R$");
+    expect(html).toContain("180,00");
     expect(html).toContain("Loja Oficial");
     expect(html).toContain("Avaliações");
     expect(html).toContain("Maria");

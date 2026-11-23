@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Button } from "@/presentation/components/ui/button";
 import { Card, CardContent } from "@/presentation/components/ui/card";
 import { getErrorMessage } from "@/presentation/lib/error-message";
+import { formatCurrencyBRL } from "@/presentation/lib/format";
 import { useFavorites } from "@/presentation/viewmodels/use-favorites";
 
 const PAGE_SIZE = 20;
@@ -132,7 +133,7 @@ export function FavoritesView() {
                     </span>
                   </div>
                   <p className="mt-1 text-xs text-slate-600">
-                    Preço: USD {Number(item.price).toFixed(2)}
+                    Preço: {formatCurrencyBRL(Number(item.price))}
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">

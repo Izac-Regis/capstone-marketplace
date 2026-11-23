@@ -16,12 +16,12 @@ export default function GlobalError({
 
   return (
     <div className="mx-auto max-w-lg py-16 text-center">
-      <h1 className="text-slate-900 text-2xl font-semibold">Algo deu errado</h1>
-      <p className="text-slate-600 mt-2 text-sm">
+      <h1 className="text-2xl font-semibold text-slate-900">Algo deu errado</h1>
+      <p className="mt-2 text-sm text-slate-600">
         Não foi possível carregar esta página. Tente novamente.
       </p>
       {error.digest ? (
-        <p className="text-slate-400 mt-2 text-xs">Referência: {error.digest}</p>
+        <p className="mt-2 text-xs text-slate-400">Referência: {error.digest}</p>
       ) : null}
       <Button className="mt-6" onClick={reset}>
         Tentar novamente

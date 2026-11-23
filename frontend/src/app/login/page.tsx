@@ -3,8 +3,8 @@ import { Suspense } from "react";
 import { AuthCard } from "@/presentation/views/auth/auth-card";
 
 export const metadata: Metadata = {
-  title: "Login · Qatu",
-  description: "Acesse sua conta.",
+  title: "Entrar",
+  description: "Acesse sua conta no Capstone Marketplace.",
 };
 
 export default function LoginPage() {
