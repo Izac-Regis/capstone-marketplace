@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import type { Product } from "@/domain/entities/product";
+import { formatCurrencyBRL } from "@/presentation/lib/format";
 
 interface ProductCardProps {
   product: Product;
@@ -11,23 +12,21 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product, isFeatured = true }: ProductCardProps) {
-  const formattedPrice = Number(product.price).toFixed(2);
-  const fakeOriginalPrice = (Number(product.price) * 1.4).toFixed(2);
+  const formattedPrice = formatCurrencyBRL(Number(product.price));
+  const fakeOriginalPrice = formatCurrencyBRL(Number(product.price) * 1.4);
   const imageUrl = product.images && product.images.length > 0 ? product.images[0] : null;
 
   return (
     <Link href={`/products/${product.id}`} className="block focus:outline-none">
       <article className="group relative flex flex-col overflow-hidden rounded-2xl bg-white p-3 shadow-xs transition duration-200 hover:-translate-y-1 hover:shadow-lg">
-        {/* Badge Featured */}
         {isFeatured && (
-          <div className="absolute top-3 left-3 z-10">
+          <div className="absolute left-3 top-3 z-10">
             <span className="rounded-full bg-[#3B82F6] px-3 py-0.5 text-[10px] font-bold tracking-wide text-white shadow-sm">
-              Featured
+              Destaque
             </span>
           </div>
         )}
 
-        {/* Imagem do Produto com Fallback estilizado */}
         <div className="relative mb-3 flex h-44 w-full items-center justify-center overflow-hidden rounded-xl bg-slate-50">
           {imageUrl ? (
             <Image
@@ -54,7 +53,6 @@ export function ProductCard({ product, isFeatured = true }: ProductCardProps) {
           )}
         </div>
 
-        {/* Informações */}
         <div className="flex flex-1 flex-col justify-between">
           <div>
             {product.category && (
@@ -72,14 +70,9 @@ export function ProductCard({ product, isFeatured = true }: ProductCardProps) {
             )}
           </div>
 
-          {/* Preços */}
           <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-sm font-bold text-[#FF4081]">
-              {`USD ${formattedPrice}`}
-            </span>
-            <span className="text-xs text-slate-400 line-through">
-              {`USD ${fakeOriginalPrice}`}
-            </span>
+            <span className="text-sm font-bold text-[#FF4081]">{formattedPrice}</span>
+            <span className="text-xs text-slate-400 line-through">{fakeOriginalPrice}</span>
           </div>
         </div>
       </article>

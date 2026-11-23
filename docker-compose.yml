@@ -14,15 +14,18 @@ services:
       MONGO_INITDB_DATABASE: capstone_marketplace
     volumes:
       - mongodb_data:/data/db
+      - mongodb_config:/data/configdb
       - ./docker/mongodb/init:/docker-entrypoint-initdb.d:ro
       - ./docker/mongodb/mongod.conf:/etc/mongod.conf:ro
-    command: ["mongod", "--replSet", "rs0", "--bind_ip_all", "--keyFile", "/dev/null"]
     entrypoint: >
       bash -c '
-        openssl rand -base64 756 > /tmp/mongo-keyfile &&
-        chmod 400 /tmp/mongo-keyfile &&
-        chown 999:999 /tmp/mongo-keyfile &&
-        exec docker-entrypoint.sh mongod --replSet rs0 --bind_ip_all --keyFile /tmp/mongo-keyfile
+        mkdir -p /data/configdb &&
+        if [ ! -f /data/configdb/keyfile ]; then
+          openssl rand -base64 756 > /data/configdb/keyfile;
+        fi &&
+        chmod 400 /data/configdb/keyfile &&
+        chown 999:999 /data/configdb/keyfile &&
+        exec docker-entrypoint.sh mongod --replSet rs0 --bind_ip_all --keyFile /data/configdb/keyfile
       '
     healthcheck:
       test: >

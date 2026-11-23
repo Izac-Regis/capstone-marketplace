@@ -10,10 +10,10 @@ export default function OrdersPage() {
       route="/orders"
       description="Histórico de pedidos do comprador autenticado."
       checklist={[
-        "Criar o ViewModel use-buyer-orders com container.orders.listBuyerOrders.",
-        "Lembrar que o campo de itens do backend chama-se `itens`.",
-        "Criar a rota /orders/[requestId] para o detalhe.",
-        "Exibir requestStatus e paymentStatus com badges.",
+        "Criar o ViewModel para listar os pedidos do comprador.",
+        "Exibir os itens, valores e datas de cada pedido.",
+        "Criar a página de detalhes do pedido.",
+        "Exibir o status do pedido e do pagamento com indicadores visuais.",
       ]}
     />
   );

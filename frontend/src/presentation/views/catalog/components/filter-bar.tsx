@@ -8,9 +8,9 @@ interface FilterBarProps {
 }
 
 const SORT_OPTIONS = [
-  { value: "-createdAt", label: "Popularity" },
-  { value: "price", label: "Menor Preço" },
-  { value: "-price", label: "Maior Preço" },
+  { value: "-createdAt", label: "Mais recentes" },
+  { value: "price", label: "Menor preço" },
+  { value: "-price", label: "Maior preço" },
   { value: "name", label: "Nome (A-Z)" },
 ];
 
@@ -22,10 +22,9 @@ export function FilterBar({
 }: FilterBarProps) {
   return (
     <div className="flex items-center justify-between border-y border-slate-200 bg-white px-4 py-3 shadow-xs">
-      {/* Sort By Dropdown */}
       <div className="flex items-center gap-2">
         <label htmlFor="sort-select" className="text-xs font-semibold text-slate-700">
-          Sort By:
+          Ordenar por:
         </label>
         <select
           id="sort-select"
@@ -41,7 +40,6 @@ export function FilterBar({
         </select>
       </div>
 
-      {/* Filter Button */}
       <button
         type="button"
         onClick={onOpenFilter}
@@ -55,7 +53,7 @@ export function FilterBar({
             d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"
           />
         </svg>
-        <span>Filter</span>
+        <span>Filtros</span>
         {activeFiltersCount > 0 && (
           <span className="flex size-4 items-center justify-center rounded-full bg-blue-600 text-[10px] font-bold text-white">
             {activeFiltersCount}

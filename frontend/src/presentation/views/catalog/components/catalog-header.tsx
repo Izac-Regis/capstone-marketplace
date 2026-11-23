@@ -23,7 +23,7 @@ export function CatalogHeader({
   search,
   onSearchChange,
   onOpenFilter,
-  cartCount = 8,
+  cartCount = 0,
 }: CatalogHeaderProps) {
   const [localSearch, setLocalSearch] = useState(search);
   const { user, isAuthenticated } = useSession();
@@ -41,20 +41,17 @@ export function CatalogHeader({
   return (
     <header className="bg-[#FCD228] px-4 py-3 shadow-sm">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 sm:gap-6">
-        {/* Menu Hambúrguer com Dot Rosa */}
         <button
           type="button"
-          aria-label="Menu"
+          aria-label="Abrir menu"
           className="relative flex flex-col justify-center gap-1.5 p-2 text-slate-900 transition-opacity hover:opacity-80"
         >
           <span className="h-0.5 w-6 rounded-full bg-slate-900" />
           <span className="h-0.5 w-4 rounded-full bg-slate-900" />
           <span className="h-0.5 w-5 rounded-full bg-slate-900" />
-          <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-[#FF4081] ring-2 ring-[#FCD228]" />
         </button>
 
-        {/* Logo NS Norde Shopping */}
-        <Link href="/" className="flex items-center gap-2 shrink-0">
+        <Link href="/" className="flex shrink-0 items-center gap-2">
           <Image
             src="/images/logo-ns.png"
             alt="NS Norde Shopping"
@@ -65,8 +62,7 @@ export function CatalogHeader({
           />
         </Link>
 
-        {/* Barra de Busca arredondada */}
-        <form onSubmit={handleSubmit} className="relative flex-1 max-w-2xl mx-2">
+        <form onSubmit={handleSubmit} className="relative mx-2 max-w-2xl flex-1">
           <div className="relative flex items-center">
             <input
               type="text"
@@ -102,27 +98,25 @@ export function CatalogHeader({
           </div>
         </form>
 
-        {/* Ações da Direita */}
-        <div className="flex items-center gap-4 shrink-0">
+        <div className="flex shrink-0 items-center gap-4">
           <button
             type="button"
             onClick={onOpenFilter}
             className="flex items-center gap-1.5 text-sm font-semibold text-slate-900 transition hover:text-blue-700"
           >
-            <span>Filter</span>
+            <span>Filtros</span>
           </button>
 
           <Link
             href="/cart"
             className="flex items-center gap-1 text-sm font-semibold text-slate-900 transition hover:text-blue-700"
           >
-            <span>My Cart</span>
+            <span>Meu carrinho</span>
             <span className="flex size-5 items-center justify-center rounded-full bg-[#FF4081] text-[11px] font-bold text-white shadow">
               {cartCount}
             </span>
           </Link>
 
-          {/* Avatar do usuário autenticado */}
           {isAuthenticated && user ? (
             <Link
               href="/account"

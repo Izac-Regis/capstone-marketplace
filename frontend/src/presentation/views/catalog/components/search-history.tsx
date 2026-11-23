@@ -6,13 +6,7 @@ interface SearchHistoryProps {
   onSelectTerm: (term: string) => void;
 }
 
-const DEFAULT_TERMS = [
-  "Nike React Flykit",
-  "Bose Headphones",
-  "Galaxy A9",
-  "Razer Mice",
-  "iPhone XR",
-];
+const DEFAULT_TERMS = ["Fone", "Notebook", "Livro", "Tênis", "Cafeteira"];
 
 export function SearchHistory({ onSelectTerm }: SearchHistoryProps) {
   const [terms, setTerms] = useState<string[]>(DEFAULT_TERMS);
@@ -21,14 +15,14 @@ export function SearchHistory({ onSelectTerm }: SearchHistoryProps) {
 
   return (
     <section className="mb-6">
-      <div className="flex items-center justify-between mb-2">
-        <h2 className="text-xs font-semibold text-slate-700">Search History</h2>
+      <div className="mb-2 flex items-center justify-between">
+        <h2 className="text-xs font-semibold text-slate-700">Histórico de busca</h2>
         <button
           type="button"
           onClick={() => setTerms([])}
-          className="text-xs text-blue-600 hover:text-blue-800 font-medium"
+          className="text-xs font-medium text-blue-600 hover:text-blue-800"
         >
-          Clear
+          Limpar
         </button>
       </div>
 

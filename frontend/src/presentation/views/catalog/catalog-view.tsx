@@ -56,14 +56,12 @@ export function CatalogView() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      {/* Header Amarelo NS Shopping */}
       <CatalogHeader
         search={search}
         onSearchChange={setSearch}
         onOpenFilter={openFilterModal}
       />
 
-      {/* Sub-header: Sort By & Filter trigger */}
       <FilterBar
         sort={sort}
         onSortChange={setSort}
@@ -72,24 +70,18 @@ export function CatalogView() {
       />
 
       <main className="mx-auto max-w-7xl px-4 py-6">
-        {/* Chips de Histórico de Busca */}
         <SearchHistory onSelectTerm={setSearch} />
 
-        {/* 6 Categorias Coloridas (Gym, Beauty, Gadgets, etc.) */}
         <CategoryCards
           selectedCategory={category}
           onSelectCategory={setCategory}
         />
 
-        {/* Banners Top Products in March */}
         <TopProductsBanner onCategoryQuickFilter={setCategory} />
 
-        {/* Cabeçalho da Grade de Produtos */}
         <div className="mb-4 flex items-center justify-between">
           <div>
-            <h2 className="text-sm font-bold text-slate-900">
-              Bulk Discounts!
-            </h2>
+            <h2 className="text-sm font-bold text-slate-900">Ofertas em destaque</h2>
             {isAnyFilterActive && (
               <p className="text-xs text-slate-500">
                 Mostrando {totalElements} resultado(s) com filtros ativos
@@ -107,13 +99,16 @@ export function CatalogView() {
                 Limpar filtros
               </button>
             )}
-            <span className="text-xs font-semibold text-blue-600 cursor-pointer hover:underline">
-              View All
-            </span>
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="cursor-pointer text-xs font-semibold text-blue-600 hover:underline"
+            >
+              Ver tudo
+            </button>
           </div>
         </div>
 
-        {/* FEEDBACK: Carregamento (Loading Skeleton) */}
         {isLoading && (
           <div
             data-testid="loading-skeleton"
@@ -132,7 +127,6 @@ export function CatalogView() {
           </div>
         )}
 
-        {/* FEEDBACK: Erro (Error State) */}
         {!isLoading && isError && (
           <div
             data-testid="error-state"
@@ -147,7 +141,7 @@ export function CatalogView() {
               Erro ao carregar produtos
             </h3>
             <p className="mt-1 text-xs text-red-700">
-              Não foi possível buscar os produtos com os parâmetros atuais. Verifique se o preço mínimo não é maior que o máximo.
+              Não foi possível buscar os produtos com os filtros atuais. Verifique os filtros aplicados e tente novamente.
             </p>
             <div className="mt-4 flex gap-3">
               <button
@@ -168,7 +162,6 @@ export function CatalogView() {
           </div>
         )}
 
-        {/* FEEDBACK: Sem Resultados (Empty State) */}
         {!isLoading && !isError && products.length === 0 && (
           <div
             data-testid="empty-state"
@@ -183,7 +176,7 @@ export function CatalogView() {
               Nenhum produto encontrado
             </h3>
             <p className="mt-1.5 max-w-sm text-xs text-slate-500">
-              Não encontramos nenhum produto que coincida com a categoria ou faixa de preço selecionada.
+              Não encontramos produtos que correspondam aos filtros selecionados.
             </p>
             <button
               type="button"
@@ -195,7 +188,6 @@ export function CatalogView() {
           </div>
         )}
 
-        {/* Grade de Produtos */}
         {!isLoading && !isError && products.length > 0 && (
           <>
             <div
@@ -207,7 +199,6 @@ export function CatalogView() {
               ))}
             </div>
 
-            {/* Navegação de Paginação */}
             {totalPages > 1 && (
               <div className="mt-8 flex items-center justify-center gap-3">
                 <button
@@ -235,7 +226,6 @@ export function CatalogView() {
         )}
       </main>
 
-      {/* Modal de Filtro do Figma 14 */}
       {isFilterModalOpen && (
         <FilterModal
           onClose={closeFilterModal}
