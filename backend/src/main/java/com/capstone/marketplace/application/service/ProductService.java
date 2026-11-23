@@ -2,13 +2,16 @@ package com.capstone.marketplace.application.service;
 
 import com.capstone.marketplace.application.dto.common.PageResult;
 import com.capstone.marketplace.application.dto.product.CreateProductCommand;
+import com.capstone.marketplace.application.dto.product.ImageUploadCommand;
 import com.capstone.marketplace.application.dto.product.PatchProductCommand;
 import com.capstone.marketplace.application.dto.product.ProductDetailResult;
 import com.capstone.marketplace.application.dto.product.ProductFilter;
+import com.capstone.marketplace.application.dto.product.ProductImagesResult;
 import com.capstone.marketplace.application.dto.product.ProductResult;
 import com.capstone.marketplace.application.dto.product.ProductSearchQuery;
 import com.capstone.marketplace.application.dto.product.SellerSummary;
 import com.capstone.marketplace.application.dto.product.UpdateProductCommand;
+import com.capstone.marketplace.application.port.ImageStoragePort;
 import com.capstone.marketplace.domain.exception.BadRequestException;
 import com.capstone.marketplace.domain.exception.ForbiddenException;
 import com.capstone.marketplace.domain.exception.InvalidQueryParameterException;
@@ -20,25 +23,49 @@ import com.capstone.marketplace.domain.repository.UserRepository;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 public class ProductService {
 
+    public static final int MAX_IMAGES_PER_PRODUCT = 10;
+    public static final long MAX_IMAGE_SIZE_BYTES = 5L * 1024 * 1024;
+    private static final Map<String, String> ALLOWED_IMAGE_TYPES = Map.of(
+            "image/jpeg", "jpg",
+            "image/jpg", "jpg",
+            "image/png", "png",
+            "image/webp", "webp"
+    );
+
     private final ProductRepository productRepository;
     private final UserRepository userRepository;
+    private final ImageStoragePort imageStoragePort;
     private final Clock clock;
 
     public ProductService(ProductRepository productRepository, UserRepository userRepository) {
-        this(productRepository, userRepository, Clock.systemUTC());
+        this(productRepository, userRepository, null, Clock.systemUTC());
     }
 
     public ProductService(ProductRepository productRepository, UserRepository userRepository, Clock clock) {
+        this(productRepository, userRepository, null, clock);
+    }
+
+    public ProductService(ProductRepository productRepository, UserRepository userRepository,
+                          ImageStoragePort imageStoragePort) {
+        this(productRepository, userRepository, imageStoragePort, Clock.systemUTC());
+    }
+
+    public ProductService(ProductRepository productRepository, UserRepository userRepository,
+                          ImageStoragePort imageStoragePort, Clock clock) {
         this.productRepository = productRepository;
         this.userRepository = userRepository;
+        this.imageStoragePort = imageStoragePort;
         this.clock = clock;
     }
 
@@ -134,6 +161,84 @@ public class ProductService {
         product.setUpdatedAt(Instant.now(clock));
 
         return toResult(productRepository.save(product));
+    }
+
+    public ProductImagesResult uploadProductImages(String productId, String sellerId, List<ImageUploadCommand> files) {
+        if (files == null || files.isEmpty()) {
+            throw new BadRequestException("EMPTY_IMAGE_LIST", "Envie pelo menos uma imagem.");
+        }
+        Product product = loadOwnedProduct(productId, sellerId);
+
+        List<String> currentImages = product.getImages() != null
+                ? new ArrayList<>(product.getImages())
+                : new ArrayList<>();
+
+        if (currentImages.size() + files.size() > MAX_IMAGES_PER_PRODUCT) {
+            throw new BadRequestException(
+                    "MAX_PRODUCT_IMAGES_EXCEEDED",
+                    "Um produto pode ter no máximo " + MAX_IMAGES_PER_PRODUCT + " imagens.");
+        }
+
+        List<String> extensions = new ArrayList<>(files.size());
+        for (ImageUploadCommand file : files) {
+            extensions.add(validateImageFile(file));
+        }
+
+        for (int i = 0; i < files.size(); i++) {
+            ImageUploadCommand file = files.get(i);
+            String objectKey = "products/" + productId + "/" + UUID.randomUUID() + "." + extensions.get(i);
+            String imageUrl = imageStoragePort.upload(objectKey, file.content(), file.size(), file.contentType());
+            currentImages.add(imageUrl);
+        }
+
+        product.setImages(currentImages);
+        product.setUpdatedAt(Instant.now(clock));
+        Product saved = productRepository.save(product);
+        return new ProductImagesResult(saved.getId(), saved.getImages());
+    }
+
+    public ProductImagesResult deleteProductImage(String productId, String sellerId, String imageUrl) {
+        if (imageUrl == null || imageUrl.isBlank()) {
+            throw new BadRequestException("INVALID_IMAGE_URL", "A URL da imagem é obrigatória.");
+        }
+        Product product = loadOwnedProduct(productId, sellerId);
+
+        List<String> currentImages = product.getImages() != null
+                ? new ArrayList<>(product.getImages())
+                : new ArrayList<>();
+
+        if (!currentImages.remove(imageUrl)) {
+            throw new ResourceNotFoundException("PRODUCT_IMAGE_NOT_FOUND", "Imagem não encontrada neste produto.");
+        }
+
+        product.setImages(currentImages);
+        product.setUpdatedAt(Instant.now(clock));
+        Product saved = productRepository.save(product);
+
+        String objectKey = imageStoragePort != null ? imageStoragePort.extractObjectKey(imageUrl) : null;
+        if (objectKey != null) {
+            imageStoragePort.delete(objectKey);
+        }
+        return new ProductImagesResult(saved.getId(), saved.getImages());
+    }
+
+    private static String validateImageFile(ImageUploadCommand file) {
+        if (file == null || file.size() <= 0 || file.content() == null) {
+            throw new BadRequestException("EMPTY_IMAGE_FILE", "Arquivo de imagem vazio ou inválido.");
+        }
+        if (file.size() > MAX_IMAGE_SIZE_BYTES) {
+            throw new BadRequestException("IMAGE_TOO_LARGE", "Cada imagem deve ter no máximo 5 MB.");
+        }
+        String normalizedType = file.contentType() == null
+                ? ""
+                : file.contentType().toLowerCase(Locale.ROOT).trim();
+        String extension = ALLOWED_IMAGE_TYPES.get(normalizedType);
+        if (extension == null) {
+            throw new BadRequestException(
+                    "INVALID_IMAGE_TYPE",
+                    "Formato de imagem não suportado. Use JPEG, PNG ou WebP.");
+        }
+        return extension;
     }
 
     /**

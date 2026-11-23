@@ -5,6 +5,7 @@ import com.capstone.marketplace.application.dto.product.CreateProductCommand;
 import com.capstone.marketplace.application.dto.product.PatchProductCommand;
 import com.capstone.marketplace.application.dto.product.ProductDetailResult;
 import com.capstone.marketplace.application.dto.product.ProductFilter;
+import com.capstone.marketplace.application.dto.product.ProductImagesResult;
 import com.capstone.marketplace.application.dto.product.ProductResult;
 import com.capstone.marketplace.application.dto.product.ProductSearchQuery;
 import com.capstone.marketplace.application.dto.product.SellerSummary;
@@ -19,6 +20,7 @@ import com.capstone.marketplace.presentation.dto.product.ProductAttributes;
 import com.capstone.marketplace.presentation.dto.product.ProductCreateRequest;
 import com.capstone.marketplace.presentation.dto.product.ProductCreateResponse;
 import com.capstone.marketplace.presentation.dto.product.ProductDetailResponse;
+import com.capstone.marketplace.presentation.dto.product.ProductImagesResponse;
 import com.capstone.marketplace.presentation.dto.product.ProductListResponse;
 import com.capstone.marketplace.presentation.dto.product.ProductPatchRequest;
 import com.capstone.marketplace.presentation.dto.product.ProductResource;
@@ -56,6 +58,8 @@ public interface ProductWebMapper {
 
     @Mapping(target = "isActive", source = "active")
     ProductDetailResponse toResponse(ProductDetailResult result);
+
+    ProductImagesResponse toResponse(ProductImagesResult result);
 
     ProductSellerSummary toResponse(SellerSummary summary);
 

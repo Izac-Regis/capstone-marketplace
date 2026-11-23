@@ -89,6 +89,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/v1/products").hasRole("SELLER")
                         .requestMatchers(HttpMethod.PUT, "/v1/products/*").hasRole("SELLER")
                         .requestMatchers(HttpMethod.PATCH, "/v1/products/*").hasRole("SELLER")
+                        .requestMatchers(HttpMethod.POST, "/v1/products/*/images").hasRole("SELLER")
+                        .requestMatchers(HttpMethod.DELETE, "/v1/products/*/images").hasRole("SELLER")
                         .requestMatchers(HttpMethod.GET, "/v1/orders/seller").hasRole("SELLER")
                         // Compras, carrinho, avaliações, comentários, favoritos, perfil: qualquer usuário autenticado
                         .requestMatchers("/v1/orders/**", "/v1/cart/**", "/v1/reviews/**").authenticated()
