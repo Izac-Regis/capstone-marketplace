@@ -37,6 +37,18 @@ describe("HttpAuthRepository", () => {
     expect(http.post).toHaveBeenCalledWith("/api/auth/logout");
   });
 
+  it("envia a foto de perfil como multipart pelo proxy autenticado", async () => {
+    const file = new File(["img"], "avatar.png", { type: "image/png" });
+
+    await repository.updateProfilePhoto(file);
+
+    expect(http.patch).toHaveBeenCalledWith("/api/proxy/v1/users/me/photo", {
+      body: expect.any(FormData),
+    });
+    const formData = vi.mocked(http.patch).mock.calls[0][1]?.body as FormData;
+    expect((formData.get("file") as File).name).toBe("avatar.png");
+  });
+
   it("atualiza perfil e senha pelo proxy autenticado", async () => {
     await repository.updateProfile({ name: "Novo nome" });
     await repository.updatePassword({ password: "nova-senha" });

@@ -11,6 +11,7 @@ export interface UserSummary {
 
 export interface User extends UserSummary {
   createdAt: IsoDateString;
+  avatarUrl?: string | null;
 }
 
 export interface LoginInput {

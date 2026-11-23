@@ -33,6 +33,12 @@ export class HttpAuthRepository implements AuthRepository {
     return this.http.patch<User>("/api/proxy/v1/users/me", { body: input });
   }
 
+  updateProfilePhoto(file: File): Promise<User> {
+    const formData = new FormData();
+    formData.append("file", file);
+    return this.http.patch<User>("/api/proxy/v1/users/me/photo", { body: formData });
+  }
+
   updatePassword(input: UpdatePasswordInput): Promise<User> {
     return this.http.patch<User>("/api/proxy/v1/users/me/password", { body: input });
   }

@@ -1,4 +1,4 @@
-# Capstone Marketplace
+# NordeShopping
 
 Plataforma de e-commerce multi-vendedor com backend em **Spring Boot + MongoDB**, organizada segundo os princípios de **Clean Architecture**.
 

@@ -1,5 +1,6 @@
 package com.capstone.marketplace.presentation.controller;
 
+import com.capstone.marketplace.application.dto.product.ImageUploadCommand;
 import com.capstone.marketplace.application.dto.user.LoginResult;
 import com.capstone.marketplace.application.dto.user.RegisterUserCommand;
 import com.capstone.marketplace.application.dto.user.UpdateProfileCommand;
@@ -27,6 +28,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.mockito.ArgumentCaptor;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -43,6 +45,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -78,7 +81,7 @@ class AuthAndUserControllerWebTest {
     void registerShouldReturn201Created() throws Exception {
         Instant createdAt = Instant.parse("2026-01-15T12:00:00Z");
         when(userUseCase.register(any(RegisterUserCommand.class)))
-                .thenReturn(new UserResult("u-1", "Ana Clara", "ana@example.com", "CONSUMER", createdAt));
+                .thenReturn(new UserResult("u-1", "Ana Clara", "ana@example.com", "CONSUMER", createdAt, null));
 
         mockMvc.perform(post("/v1/users")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -234,7 +237,7 @@ class AuthAndUserControllerWebTest {
                 .build();
         when(customUserDetailsService.loadUserById("u-1")).thenReturn(new UserPrincipal(domainUser));
         when(userUseCase.getProfile("u-1"))
-                .thenReturn(new UserResult("u-1", "Ana Clara", "ana@example.com", "CONSUMER", Instant.now()));
+                .thenReturn(new UserResult("u-1", "Ana Clara", "ana@example.com", "CONSUMER", Instant.now(), null));
 
         String token = jwtTokenProvider.generateToken("u-1", "ana@example.com", List.of("CONSUMER"));
 
@@ -259,9 +262,9 @@ class AuthAndUserControllerWebTest {
         String brunoToken = tokenFor(bruno);
 
         when(userUseCase.getProfile("u-1"))
-                .thenReturn(new UserResult("u-1", "Ana Clara", "ana@example.com", "CONSUMER", Instant.now()));
+                .thenReturn(new UserResult("u-1", "Ana Clara", "ana@example.com", "CONSUMER", Instant.now(), null));
         when(userUseCase.getProfile("u-2"))
-                .thenReturn(new UserResult("u-2", "Bruno Lima", "bruno@example.com", "CONSUMER", Instant.now()));
+                .thenReturn(new UserResult("u-2", "Bruno Lima", "bruno@example.com", "CONSUMER", Instant.now(), null));
 
         mockMvc.perform(get("/v1/users/me")
                         .header("Authorization", "Bearer " + anaToken))
@@ -285,7 +288,7 @@ class AuthAndUserControllerWebTest {
         User ana = user("u-1", "Ana Clara", "ana@example.com");
         String token = tokenFor(ana);
         when(userUseCase.updateProfile(eq("u-1"), any(UpdateProfileCommand.class)))
-                .thenReturn(new UserResult("u-1", "Ana Silva", "ana@example.com", "CONSUMER", Instant.now()));
+                .thenReturn(new UserResult("u-1", "Ana Silva", "ana@example.com", "CONSUMER", Instant.now(), null));
 
         mockMvc.perform(patch("/v1/users/me")
                         .header("Authorization", "Bearer " + token)
@@ -379,7 +382,7 @@ class AuthAndUserControllerWebTest {
         User ana = user("u-1", "Ana Clara", "ana@example.com");
         String token = tokenFor(ana);
         when(userUseCase.updateProfile(eq("u-1"), any(UpdateProfileCommand.class)))
-                .thenReturn(new UserResult("u-1", "Ana Silva", "ana@example.com", "CONSUMER", Instant.now()));
+                .thenReturn(new UserResult("u-1", "Ana Silva", "ana@example.com", "CONSUMER", Instant.now(), null));
 
         mockMvc.perform(patch("/v1/users/me")
                         .header("Authorization", "Bearer " + token)
@@ -393,6 +396,34 @@ class AuthAndUserControllerWebTest {
         ArgumentCaptor<UpdateProfileCommand> captor = ArgumentCaptor.forClass(UpdateProfileCommand.class);
         verify(userUseCase).updateProfile(eq("u-1"), captor.capture());
         assertEquals("Ana Silva", captor.getValue().name());
+    }
+
+    @Test
+    @DisplayName("PATCH /v1/users/me/photo deve enviar o arquivo do token autenticado e devolver a nova URL")
+    void updateProfilePhotoShouldUseAuthenticatedUser() throws Exception {
+        String token = tokenFor(user("u-1", "Ana Clara", "ana@example.com"));
+        String avatarUrl = "http://storage.test/bucket/users/u-1/avatar.png";
+        when(userUseCase.updateProfilePhoto(eq("u-1"), any(ImageUploadCommand.class)))
+                .thenReturn(new UserResult("u-1", "Ana Clara", "ana@example.com", "CONSUMER", Instant.now(), avatarUrl));
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "avatar.png", "image/png", new byte[]{1, 2, 3});
+
+        mockMvc.perform(multipart("/v1/users/me/photo")
+                        .file(file)
+                        .with(request -> {
+                            request.setMethod("PATCH");
+                            return request;
+                        })
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value("u-1"))
+                .andExpect(jsonPath("$.avatarUrl").value(avatarUrl));
+
+        ArgumentCaptor<ImageUploadCommand> captor = ArgumentCaptor.forClass(ImageUploadCommand.class);
+        verify(userUseCase).updateProfilePhoto(eq("u-1"), captor.capture());
+        assertEquals("avatar.png", captor.getValue().originalFilename());
+        assertEquals("image/png", captor.getValue().contentType());
+        assertEquals(3L, captor.getValue().size());
     }
 
     // ── Consulta (GET /v1/users/me) ──────────────────────────────────────
@@ -434,7 +465,7 @@ class AuthAndUserControllerWebTest {
     void getProfileShouldIgnoreUserIdFromQueryString() throws Exception {
         String token = tokenFor(user("u-1", "Ana Clara", "ana@example.com"));
         when(userUseCase.getProfile("u-1"))
-                .thenReturn(new UserResult("u-1", "Ana Clara", "ana@example.com", "CONSUMER", Instant.now()));
+                .thenReturn(new UserResult("u-1", "Ana Clara", "ana@example.com", "CONSUMER", Instant.now(), null));
 
         mockMvc.perform(get("/v1/users/me")
                         .param("id", "u-2")
@@ -530,9 +561,9 @@ class AuthAndUserControllerWebTest {
         String anaToken = tokenFor(user("u-1", "Ana Clara", "ana@example.com"));
         String brunoToken = tokenFor(user("u-2", "Bruno Lima", "bruno@example.com"));
         when(userUseCase.updateProfile(eq("u-1"), any(UpdateProfileCommand.class)))
-                .thenReturn(new UserResult("u-1", "Ana Silva", "ana@example.com", "CONSUMER", Instant.now()));
+                .thenReturn(new UserResult("u-1", "Ana Silva", "ana@example.com", "CONSUMER", Instant.now(), null));
         when(userUseCase.updateProfile(eq("u-2"), any(UpdateProfileCommand.class)))
-                .thenReturn(new UserResult("u-2", "Bruno Souza", "bruno@example.com", "CONSUMER", Instant.now()));
+                .thenReturn(new UserResult("u-2", "Bruno Souza", "bruno@example.com", "CONSUMER", Instant.now(), null));
 
         mockMvc.perform(patch("/v1/users/me")
                         .header("Authorization", "Bearer " + anaToken)
@@ -563,7 +594,7 @@ class AuthAndUserControllerWebTest {
     void updateProfileShouldIgnoreNonAllowlistedFields() throws Exception {
         String token = tokenFor(user("u-1", "Ana Clara", "ana@example.com"));
         when(userUseCase.updateProfile(eq("u-1"), any(UpdateProfileCommand.class)))
-                .thenReturn(new UserResult("u-1", "Ana Silva", "ana@example.com", "CONSUMER", Instant.now()));
+                .thenReturn(new UserResult("u-1", "Ana Silva", "ana@example.com", "CONSUMER", Instant.now(), null));
 
         mockMvc.perform(patch("/v1/users/me")
                         .header("Authorization", "Bearer " + token)
@@ -625,7 +656,7 @@ class AuthAndUserControllerWebTest {
         String token = tokenFor(user("u-1", "Ana Clara", "ana@example.com"));
         String maxName = "a".repeat(120);
         when(userUseCase.updateProfile(eq("u-1"), any(UpdateProfileCommand.class)))
-                .thenReturn(new UserResult("u-1", maxName, "ana@example.com", "CONSUMER", Instant.now()));
+                .thenReturn(new UserResult("u-1", maxName, "ana@example.com", "CONSUMER", Instant.now(), null));
 
         mockMvc.perform(patch("/v1/users/me")
                         .header("Authorization", "Bearer " + token)

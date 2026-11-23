@@ -13,5 +13,6 @@ export interface AuthRepository {
   logout(): Promise<void>;
   getSession(): Promise<User | null>;
   updateProfile(input: UpdateProfileInput): Promise<User>;
+  updateProfilePhoto(file: File): Promise<User>;
   updatePassword(input: UpdatePasswordInput): Promise<User>;
 }

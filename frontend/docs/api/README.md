@@ -1,4 +1,4 @@
-# Coleções de API — Capstone Marketplace
+# Coleções de API — NordeShopping
 
 Coleções versionadas para explorar e testar os endpoints da API no **Postman** e no **Insomnia**.
 
@@ -15,11 +15,11 @@ docs/api/
 ├── scripts/
 │   └── generate-collections.mjs
 ├── postman/
-│   ├── Capstone-Marketplace.postman_collection.json
-│   ├── Capstone-Marketplace-Local.postman_environment.json
-│   └── Capstone-Marketplace-CI.postman_environment.json
+│   ├── NordeShopping.postman_collection.json
+│   ├── NordeShopping-Local.postman_environment.json
+│   └── NordeShopping-CI.postman_environment.json
 └── insomnia/
-    └── Capstone-Marketplace.insomnia.json
+    └── NordeShopping.insomnia.json
 ```
 
 ## Base URL
@@ -34,14 +34,14 @@ O contexto `/api` vem de `server.servlet.context-path` no backend. As requisiç�
 
 ### Postman
 
-1. Abra o Postman e importe `postman/Capstone-Marketplace.postman_collection.json`.
-2. Importe `postman/Capstone-Marketplace-Local.postman_environment.json`.
-3. Selecione o ambiente **Capstone Marketplace - Local**.
+1. Abra o Postman e importe `postman/NordeShopping.postman_collection.json`.
+2. Importe `postman/NordeShopping-Local.postman_environment.json`.
+3. Selecione o ambiente **NordeShopping - Local**.
 4. Execute as pastas na ordem numérica (`00` a `08`).
 
 ### Insomnia
 
-1. Abra o Insomnia e importe `insomnia/Capstone-Marketplace.insomnia.json`.
+1. Abra o Insomnia e importe `insomnia/NordeShopping.insomnia.json`.
 2. Selecione o ambiente **Local**.
 3. Execute as requisições na ordem das pastas.
 
@@ -164,8 +164,8 @@ Isso regrava os arquivos Postman e Insomnia de forma consistente. Não edite os 
 A coleção Postman pode ser executada em CI com o Newman:
 
 ```bash
-npx newman run docs/api/postman/Capstone-Marketplace.postman_collection.json \
-  -e docs/api/postman/Capstone-Marketplace-CI.postman_environment.json
+npx newman run docs/api/postman/NordeShopping.postman_collection.json \
+  -e docs/api/postman/NordeShopping-CI.postman_environment.json
 ```
 
 O Insomnia pode ser executado com o Inso CLI. A automação em CI não faz parte desta entrega.

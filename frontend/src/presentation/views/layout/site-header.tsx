@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/presentation/components/ui/button";
+import { UserAvatar } from "@/presentation/components/ui/user-avatar";
 import { useUiStore } from "@/presentation/stores/ui-store";
 import { useSession } from "@/presentation/viewmodels/use-session";
 
@@ -54,16 +55,12 @@ export function SiteHeader() {
                 href="/account"
                 className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium text-slate-900 hover:bg-yellow-300 transition-colors"
               >
-                <span className="flex size-7 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white">
-                  {user.name
-                    .trim()
-                    .split(/\s+/)
-                    .filter(Boolean)
-                    .slice(0, 2)
-                    .map((p) => p[0])
-                    .join("")
-                    .toUpperCase()}
-                </span>
+                <UserAvatar
+                  name={user.name}
+                  avatarUrl={user.avatarUrl}
+                  className="size-7"
+                  size={28}
+                />
                 <span>{user.name.split(" ")[0]}</span>
               </Link>
               <Button variant="secondary" size="sm" onClick={() => void logout()}>

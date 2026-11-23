@@ -45,8 +45,13 @@ async function forward(request: NextRequest, context: RouteContext): Promise<Nex
     headers.set("Authorization", `Bearer ${token}`);
   }
 
+  const isMultipart = contentType?.toLowerCase().startsWith("multipart/form-data") ?? false;
   const body =
-    request.method === "GET" || request.method === "HEAD" ? undefined : await request.text();
+    request.method === "GET" || request.method === "HEAD"
+      ? undefined
+      : isMultipart
+        ? await request.arrayBuffer()
+        : await request.text();
 
   let backendResponse: Response;
   try {

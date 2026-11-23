@@ -47,8 +47,9 @@ public class UseCaseConfig {
     }
 
     @Bean
-    public UserService userService(UserRepository userRepository, PasswordHasher passwordHasher) {
-        return new UserService(userRepository, passwordHasher);
+    public UserService userService(UserRepository userRepository, PasswordHasher passwordHasher,
+                                   ImageStoragePort imageStoragePort) {
+        return new UserService(userRepository, passwordHasher, imageStoragePort);
     }
 
     @Bean

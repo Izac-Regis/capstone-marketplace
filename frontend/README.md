@@ -1,4 +1,4 @@
-# Frontend — Capstone Marketplace
+# Frontend — NordeShopping
 
 Estrutura base do frontend em **Next.js 16 (App Router) + TypeScript**, organizada com
 **Clean Architecture** e **MVVM**.

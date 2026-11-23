@@ -91,7 +91,7 @@ export function SocialOAuthModal({ isOpen, provider, onClose }: SocialOAuthModal
         <div className="my-4 space-y-3">
           <div className="rounded-xl bg-slate-50 p-3 text-xs text-slate-600">
             <p className="font-semibold text-slate-800">
-              O aplicativo <span className="text-brand-600 font-bold">Qatu Marketplace</span>{" "}
+              O aplicativo <span className="text-brand-600 font-bold">NordeShopping</span>{" "}
               está solicitando permissão para:
             </p>
             <ul className="mt-2 list-inside list-disc space-y-1">

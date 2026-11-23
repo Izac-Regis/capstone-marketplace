@@ -702,9 +702,9 @@ const postmanRequest = (request) => {
 const postmanCollection = {
   info: {
     _postman_id: "5f2c1e9a-7b3d-4c8e-9a1f-2d6b8c4e0a11",
-    name: "Capstone Marketplace API",
+    name: "NordeShopping API",
     description:
-      "Colecao completa dos endpoints do Capstone Marketplace. Fonte canonica: este arquivo e gerado por docs/api/scripts/generate-collections.mjs. Consulte docs/api/README.md para seed do vendedor e ordem de execucao.",
+      "Colecao completa dos endpoints do NordeShopping. Fonte canonica: este arquivo e gerado por docs/api/scripts/generate-collections.mjs. Consulte docs/api/README.md para seed do vendedor e ordem de execucao.",
     schema:
       "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
   },
@@ -737,15 +737,15 @@ const postmanEnvironment = (name, id, overrides = {}) => ({
   ),
   _postman_variable_scope: "environment",
   _postman_exported_at: now(),
-  _postman_exported_using: "Capstone Marketplace collection generator",
+  _postman_exported_using: "NordeShopping collection generator",
 });
 
 const workspace = {
-  _id: "wrk_capstone_marketplace",
+  _id: "wrk_nordeshopping",
   parentId: null,
   modified: Date.now(),
   created: Date.now(),
-  name: "Capstone Marketplace API",
+  name: "NordeShopping API",
   description:
     "Colecao Insomnia gerada a partir da colecao Postman. Use o ambiente Local. Consulte docs/api/README.md.",
   scope: "collection",
@@ -826,7 +826,7 @@ const insomniaRequest = (request, folderId, index) => {
 };
 
 const insomniaEnvironment = {
-  _id: "env_capstone_local",
+  _id: "env_nordeshopping_local",
   parentId: workspace._id,
   modified: Date.now(),
   created: Date.now(),
@@ -856,19 +856,19 @@ const insomniaExport = {
   _type: "export",
   __export_format: 4,
   __export_date: now(),
-  __export_source: "insomnia.desktop.app:capstone-marketplace-generator",
+  __export_source: "insomnia.desktop.app:nordeshopping-generator",
   resources: insomniaResources,
 };
 
 writeFileSync(
-  resolve(postmanDir, "Capstone-Marketplace.postman_collection.json"),
+  resolve(postmanDir, "NordeShopping.postman_collection.json"),
   `${JSON.stringify(postmanCollection, null, 2)}\n`,
 );
 writeFileSync(
-  resolve(postmanDir, "Capstone-Marketplace-Local.postman_environment.json"),
+  resolve(postmanDir, "NordeShopping-Local.postman_environment.json"),
   `${JSON.stringify(
     postmanEnvironment(
-      "Capstone Marketplace - Local",
+      "NordeShopping - Local",
       "a1b2c3d4-0000-4000-8000-000000000001",
     ),
     null,
@@ -876,10 +876,10 @@ writeFileSync(
   )}\n`,
 );
 writeFileSync(
-  resolve(postmanDir, "Capstone-Marketplace-CI.postman_environment.json"),
+  resolve(postmanDir, "NordeShopping-CI.postman_environment.json"),
   `${JSON.stringify(
     postmanEnvironment(
-      "Capstone Marketplace - CI",
+      "NordeShopping - CI",
       "a1b2c3d4-0000-4000-8000-000000000002",
       { buyerEmail: "buyer-ci@example.com", sellerEmail: "seller-ci@example.com" },
     ),
@@ -888,7 +888,7 @@ writeFileSync(
   )}\n`,
 );
 writeFileSync(
-  resolve(insomniaDir, "Capstone-Marketplace.insomnia.json"),
+  resolve(insomniaDir, "NordeShopping.insomnia.json"),
   `${JSON.stringify(insomniaExport, null, 2)}\n`,
 );
 

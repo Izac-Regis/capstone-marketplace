@@ -3,6 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import { UserAvatar } from "@/presentation/components/ui/user-avatar";
+import { useCartCount } from "@/presentation/viewmodels/use-cart";
 import { useSession } from "@/presentation/viewmodels/use-session";
 
 interface CatalogHeaderProps {
@@ -12,20 +14,14 @@ interface CatalogHeaderProps {
   cartCount?: number;
 }
 
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0 || !parts[0]) return "U";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0] ?? ""}${parts[parts.length - 1]?.[0] ?? ""}`.toUpperCase();
-}
-
 export function CatalogHeader({
   search,
   onSearchChange,
   onOpenFilter,
-  cartCount = 0,
+  cartCount,
 }: CatalogHeaderProps) {
   const [localSearch, setLocalSearch] = useState(search);
+  const cartCountFromQuery = useCartCount();
   const { user, isAuthenticated } = useSession();
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -37,6 +33,8 @@ export function CatalogHeader({
     setLocalSearch("");
     onSearchChange("");
   };
+
+  const displayedCartCount = cartCount ?? cartCountFromQuery;
 
   return (
     <header className="bg-[#FCD228] px-4 py-3 shadow-sm">
@@ -113,7 +111,7 @@ export function CatalogHeader({
           >
             <span>Meu carrinho</span>
             <span className="flex size-5 items-center justify-center rounded-full bg-[#FF4081] text-[11px] font-bold text-white shadow">
-              {cartCount}
+              {displayedCartCount}
             </span>
           </Link>
 
@@ -123,9 +121,11 @@ export function CatalogHeader({
               className="flex items-center gap-2 rounded-full px-2 py-1 text-sm font-semibold text-slate-900 transition hover:bg-yellow-300"
               title="Minha conta"
             >
-              <span className="flex size-8 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white shadow-sm">
-                {getInitials(user.name)}
-              </span>
+              <UserAvatar
+                name={user.name}
+                avatarUrl={user.avatarUrl}
+                className="size-8 shadow-sm"
+              />
               <span>{user.name.split(" ")[0]}</span>
             </Link>
           ) : (

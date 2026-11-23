@@ -25,7 +25,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -35,13 +34,7 @@ import java.util.stream.Collectors;
 public class ProductService {
 
     public static final int MAX_IMAGES_PER_PRODUCT = 10;
-    public static final long MAX_IMAGE_SIZE_BYTES = 5L * 1024 * 1024;
-    private static final Map<String, String> ALLOWED_IMAGE_TYPES = Map.of(
-            "image/jpeg", "jpg",
-            "image/jpg", "jpg",
-            "image/png", "png",
-            "image/webp", "webp"
-    );
+    public static final long MAX_IMAGE_SIZE_BYTES = ImageUploadSupport.MAX_IMAGE_SIZE_BYTES;
 
     private final ProductRepository productRepository;
     private final UserRepository userRepository;
@@ -181,7 +174,7 @@ public class ProductService {
 
         List<String> extensions = new ArrayList<>(files.size());
         for (ImageUploadCommand file : files) {
-            extensions.add(validateImageFile(file));
+            extensions.add(ImageUploadSupport.validate(file));
         }
 
         for (int i = 0; i < files.size(); i++) {
@@ -220,25 +213,6 @@ public class ProductService {
             imageStoragePort.delete(objectKey);
         }
         return new ProductImagesResult(saved.getId(), saved.getImages());
-    }
-
-    private static String validateImageFile(ImageUploadCommand file) {
-        if (file == null || file.size() <= 0 || file.content() == null) {
-            throw new BadRequestException("EMPTY_IMAGE_FILE", "Arquivo de imagem vazio ou inválido.");
-        }
-        if (file.size() > MAX_IMAGE_SIZE_BYTES) {
-            throw new BadRequestException("IMAGE_TOO_LARGE", "Cada imagem deve ter no máximo 5 MB.");
-        }
-        String normalizedType = file.contentType() == null
-                ? ""
-                : file.contentType().toLowerCase(Locale.ROOT).trim();
-        String extension = ALLOWED_IMAGE_TYPES.get(normalizedType);
-        if (extension == null) {
-            throw new BadRequestException(
-                    "INVALID_IMAGE_TYPE",
-                    "Formato de imagem não suportado. Use JPEG, PNG ou WebP.");
-        }
-        return extension;
     }
 
     /**

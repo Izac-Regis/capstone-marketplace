@@ -1,8 +1,10 @@
 package com.capstone.marketplace.application.service;
 
+import com.capstone.marketplace.application.dto.product.ImageUploadCommand;
 import com.capstone.marketplace.application.dto.user.RegisterUserCommand;
 import com.capstone.marketplace.application.dto.user.UpdateProfileCommand;
 import com.capstone.marketplace.application.dto.user.UserResult;
+import com.capstone.marketplace.application.port.ImageStoragePort;
 import com.capstone.marketplace.application.port.PasswordHasher;
 import com.capstone.marketplace.domain.exception.BadRequestException;
 import com.capstone.marketplace.domain.exception.ConflictException;
@@ -21,6 +23,8 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -30,7 +34,10 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -47,12 +54,15 @@ class UserServiceTest {
     @Mock
     private PasswordHasher passwordHasher;
 
+    @Mock
+    private ImageStoragePort imageStoragePort;
+
     private UserService userService;
 
     @BeforeEach
     void setUp() {
         Clock clock = Clock.fixed(FIXED_NOW, ZoneOffset.UTC);
-        userService = new UserService(userRepository, passwordHasher, clock);
+        userService = new UserService(userRepository, passwordHasher, imageStoragePort, clock);
     }
 
     @Test
@@ -252,7 +262,7 @@ class UserServiceTest {
 
         UserResult result = userService.getProfile("user-1");
 
-        assertEquals(new UserResult("user-1", "Ana Clara", "ana@example.com", "CONSUMER", createdAt), result);
+        assertEquals(new UserResult("user-1", "Ana Clara", "ana@example.com", "CONSUMER", createdAt, null), result);
         assertEquals("Ana Clara", user.getName());
         assertEquals(createdAt, user.getUpdatedAt());
         verify(userRepository, never()).save(any());
@@ -329,6 +339,81 @@ class UserServiceTest {
         UserResult result = userService.updateProfile("user-1", new UpdateProfileCommand("Nome Novo"));
 
         assertEquals("Nome Persistido", result.name());
+    }
+
+    @Test
+    @DisplayName("Atualização de foto deve enviar a imagem, persistir a URL e remover o avatar anterior")
+    void updateProfilePhotoShouldUploadPersistAndDeletePreviousAvatar() {
+        User user = consumer("user-1", "Ana Clara", "ana@example.com");
+        String previousUrl = "http://storage.test/bucket/users/user-1/old.png";
+        String newUrl = "http://storage.test/bucket/users/user-1/avatar-new.png";
+        user.setProfile(User.Profile.builder().avatarUrl(previousUrl).build());
+        when(userRepository.findById("user-1")).thenReturn(Optional.of(user));
+        when(imageStoragePort.upload(anyString(), any(InputStream.class), eq(3L), eq("image/png")))
+                .thenReturn(newUrl);
+        when(imageStoragePort.extractObjectKey(previousUrl)).thenReturn("users/user-1/old.png");
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+        byte[] bytes = {1, 2, 3};
+
+        UserResult result = userService.updateProfilePhoto(
+                "user-1",
+                new ImageUploadCommand("avatar.png", "image/png", bytes.length, new ByteArrayInputStream(bytes))
+        );
+
+        assertEquals(newUrl, result.avatarUrl());
+        assertEquals(newUrl, user.getProfile().getAvatarUrl());
+        assertEquals(FIXED_NOW, user.getUpdatedAt());
+
+        ArgumentCaptor<String> keyCaptor = ArgumentCaptor.forClass(String.class);
+        verify(imageStoragePort).upload(
+                keyCaptor.capture(),
+                any(InputStream.class),
+                eq(3L),
+                eq("image/png")
+        );
+        assertTrue(keyCaptor.getValue().startsWith("users/user-1/avatar-"));
+        assertTrue(keyCaptor.getValue().endsWith(".png"));
+        verify(imageStoragePort).delete("users/user-1/old.png");
+    }
+
+    @Test
+    @DisplayName("Atualização de foto deve rejeitar formato não suportado sem enviar nada ao storage")
+    void updateProfilePhotoShouldRejectInvalidType() {
+        User user = consumer("user-1", "Ana Clara", "ana@example.com");
+        when(userRepository.findById("user-1")).thenReturn(Optional.of(user));
+        byte[] bytes = {1, 2, 3};
+
+        BadRequestException ex = assertThrows(
+                BadRequestException.class,
+                () -> userService.updateProfilePhoto(
+                        "user-1",
+                        new ImageUploadCommand("avatar.gif", "image/gif", bytes.length, new ByteArrayInputStream(bytes))
+                )
+        );
+
+        assertEquals("INVALID_IMAGE_TYPE", ex.getCode());
+        verifyNoInteractions(imageStoragePort);
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Atualização de foto deve rejeitar arquivo maior que 5 MB")
+    void updateProfilePhotoShouldRejectTooLargeFile() {
+        User user = consumer("user-1", "Ana Clara", "ana@example.com");
+        when(userRepository.findById("user-1")).thenReturn(Optional.of(user));
+        byte[] bytes = new byte[(int) ImageUploadSupport.MAX_IMAGE_SIZE_BYTES + 1];
+
+        BadRequestException ex = assertThrows(
+                BadRequestException.class,
+                () -> userService.updateProfilePhoto(
+                        "user-1",
+                        new ImageUploadCommand("avatar.png", "image/png", bytes.length, new ByteArrayInputStream(bytes))
+                )
+        );
+
+        assertEquals("IMAGE_TOO_LARGE", ex.getCode());
+        verifyNoInteractions(imageStoragePort);
+        verify(userRepository, never()).save(any());
     }
 
     // ── Autorização ──────────────────────────────────────────────────────
