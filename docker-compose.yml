@@ -62,6 +62,54 @@ services:
       - capstone-net
 
   # ──────────────────────────────────────────────
+  # MinIO – Object Storage (S3-compatível)
+  # ──────────────────────────────────────────────
+  minio:
+    image: minio/minio:latest
+    container_name: capstone-minio
+    restart: unless-stopped
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+    command: server /data --console-address ":9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - capstone-net
+
+  # ──────────────────────────────────────────────
+  # MinIO Init – Cria o bucket público de imagens
+  # ──────────────────────────────────────────────
+  minio-init:
+    image: minio/mc:latest
+    container_name: capstone-minio-init
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -c "
+      mc alias set myminio http://minio:9000 $${MINIO_ROOT_USER:-minioadmin} $${MINIO_ROOT_PASSWORD:-minioadmin123} &&
+      mc mb -p myminio/$${MINIO_BUCKET:-marketplace-images} || true &&
+      mc anonymous set download myminio/$${MINIO_BUCKET:-marketplace-images} &&
+      exit 0
+      "
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+      MINIO_BUCKET: ${MINIO_BUCKET:-marketplace-images}
+    networks:
+      - capstone-net
+
+  # ──────────────────────────────────────────────
   # Backend – Spring Boot (Java 21)
   # ──────────────────────────────────────────────
   backend:
@@ -73,6 +121,8 @@ services:
     depends_on:
       mongodb:
         condition: service_healthy
+      minio:
+        condition: service_healthy
     ports:
       - "8080:8080"
     environment:
@@ -81,6 +131,11 @@ services:
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
       JWT_SECRET: ${JWT_SECRET:-capstone-dev-secret-key-change-in-production-2024}
       JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-86400000}
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_PUBLIC_URL: ${MINIO_PUBLIC_URL:-http://localhost:9000}
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+      MINIO_BUCKET: ${MINIO_BUCKET:-marketplace-images}
     networks:
       - capstone-net
 
@@ -105,6 +160,8 @@ services:
 
 volumes:
   mongodb_data:
+    driver: local
+  minio_data:
     driver: local
 
 networks:

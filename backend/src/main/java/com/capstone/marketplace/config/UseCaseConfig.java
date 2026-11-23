@@ -1,5 +1,6 @@
 package com.capstone.marketplace.config;
 
+import com.capstone.marketplace.application.port.ImageStoragePort;
 import com.capstone.marketplace.application.port.PasswordHasher;
 import com.capstone.marketplace.application.port.TokenIssuer;
 import com.capstone.marketplace.application.service.AuthService;
@@ -56,8 +57,9 @@ public class UseCaseConfig {
     }
 
     @Bean
-    public ProductService productService(ProductRepository productRepository, UserRepository userRepository) {
-        return new ProductService(productRepository, userRepository);
+    public ProductService productService(ProductRepository productRepository, UserRepository userRepository,
+                                         ImageStoragePort imageStoragePort) {
+        return new ProductService(productRepository, userRepository, imageStoragePort);
     }
 
     @Bean

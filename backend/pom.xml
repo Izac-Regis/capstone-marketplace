@@ -36,6 +36,7 @@
         <mapstruct.version>1.6.3</mapstruct.version>
         <byte-buddy.version>1.18.7</byte-buddy.version>
         <lombok.version>1.18.42</lombok.version>
+        <minio.version>8.5.14</minio.version>
     </properties>
 
     <!-- ═══════════════════════════════════════════════ -->
@@ -119,6 +120,13 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+
+        <!-- ── MinIO (S3-compatible Object Storage) ── -->
+        <dependency>
+            <groupId>io.minio</groupId>
+            <artifactId>minio</artifactId>
+            <version>${minio.version}</version>
         </dependency>
 
         <!-- ═══════════════════════════════════════════ -->
