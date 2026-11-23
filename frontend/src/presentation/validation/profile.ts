@@ -10,6 +10,23 @@ export const updateProfileSchema = z.object({
 
 export type UpdateProfileFormValues = z.infer<typeof updateProfileSchema>;
 
+export const PROFILE_PHOTO_MAX_SIZE_BYTES = 5 * 1024 * 1024;
+
+const PROFILE_PHOTO_TYPES = new Set(["image/jpeg", "image/jpg", "image/png", "image/webp"]);
+
+export function validateProfilePhoto(file: File): string | null {
+  if (!file || file.size <= 0) {
+    return "Arquivo de imagem vazio ou inválido.";
+  }
+  if (file.size > PROFILE_PHOTO_MAX_SIZE_BYTES) {
+    return "A foto de perfil deve ter no máximo 5 MB.";
+  }
+  if (!PROFILE_PHOTO_TYPES.has(file.type.toLowerCase())) {
+    return "Use uma imagem JPEG, PNG ou WebP.";
+  }
+  return null;
+}
+
 export const updatePasswordSchema = z
   .object({
     password: z

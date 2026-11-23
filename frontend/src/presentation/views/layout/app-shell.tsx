@@ -18,7 +18,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
       <footer className="border-t border-yellow-200 bg-yellow-50">
         <div className="mx-auto w-full max-w-6xl px-4 py-6 text-sm text-slate-500">
-          © {new Date().getFullYear()} Capstone Marketplace. Todos os direitos reservados.
+          © {new Date().getFullYear()} NordeShopping. Todos os direitos reservados.
         </div>
       </footer>
     </div>

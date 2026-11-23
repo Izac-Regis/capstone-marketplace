@@ -22,12 +22,16 @@ export function AccountHubView() {
     isLoading,
     isAuthenticated,
     updateProfile,
+    updateProfilePhoto,
     updatePassword,
     isUpdatingProfile,
+    isUpdatingProfilePhoto,
     isUpdatingPassword,
     profileError,
+    profilePhotoError,
     passwordError,
     resetProfileState,
+    resetProfilePhotoState,
     resetPasswordState,
   } = useProfile();
 
@@ -84,6 +88,16 @@ export function AccountHubView() {
     }
   };
 
+  const handleUpdatePhoto = async (file: File) => {
+    resetProfilePhotoState();
+    try {
+      await updateProfilePhoto(file);
+      setSuccessNotice("Foto de perfil atualizada com sucesso!");
+    } catch {
+      setSuccessNotice(null);
+    }
+  };
+
   const handleUpdatePassword = async (values: UpdatePasswordFormValues) => {
     try {
       await updatePassword({ password: values.password });
@@ -125,7 +139,10 @@ export function AccountHubView() {
             resetProfileState();
             setIsEditProfileOpen(true);
           }}
+          onUpdatePhoto={handleUpdatePhoto}
           onLogout={() => router.push("/login")}
+          isUpdatingPhoto={isUpdatingProfilePhoto}
+          photoError={profilePhotoError ? getErrorMessage(profilePhotoError) : null}
         />
       </section>
 
@@ -193,7 +210,7 @@ export function AccountHubView() {
         ) : (
           <button
             type="button"
-            onClick={() => openInfo("Vender no Capstone", "Crie sua loja e publique produtos para milhares de consumidores.")}
+            onClick={() => openInfo("Vender no NordeShopping", "Crie sua loja e publique produtos para milhares de consumidores.")}
             className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs text-left transition hover:border-brand-500 hover:shadow-sm"
           >
             <div className="rounded-lg bg-emerald-50 p-2 text-emerald-600">
@@ -268,9 +285,9 @@ export function AccountHubView() {
                 <path strokeLinecap="round" strokeLinejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
               </svg>
             }
-            title="Benefícios Capstone"
+            title="Benefícios NordeShopping"
             description="Assinatura com benefícios em frete, compras e vantagens."
-            onClick={() => openInfo("Benefícios Capstone", "Aproveite frete grátis em produtos elegíveis, promoções antecipadas e cupons mensais.")}
+            onClick={() => openInfo("Benefícios NordeShopping", "Aproveite frete grátis em produtos elegíveis, promoções antecipadas e cupons mensais.")}
           />
 
           <AccountActionCard

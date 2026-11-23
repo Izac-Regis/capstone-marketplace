@@ -1,8 +1,8 @@
 {
   "info": {
     "_postman_id": "5f2c1e9a-7b3d-4c8e-9a1f-2d6b8c4e0a11",
-    "name": "Capstone Marketplace API",
-    "description": "Colecao completa dos endpoints do Capstone Marketplace. Fonte canonica: este arquivo e gerado por docs/api/scripts/generate-collections.mjs. Consulte docs/api/README.md para seed do vendedor e ordem de execucao.",
+    "name": "NordeShopping API",
+    "description": "Colecao completa dos endpoints do NordeShopping. Fonte canonica: este arquivo e gerado por docs/api/scripts/generate-collections.mjs. Consulte docs/api/README.md para seed do vendedor e ordem de execucao.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [

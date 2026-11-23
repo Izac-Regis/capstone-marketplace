@@ -1,4 +1,4 @@
-# Contratos da API — Marketplace
+# Contratos da API — NordeShopping
 
 **Versão:** 1.0  
 **Base URL:** `/api/v1`  

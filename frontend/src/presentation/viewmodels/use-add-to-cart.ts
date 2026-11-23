@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { AddCartItemInput } from "@/domain/entities/cart";
 import { container } from "@/infrastructure/container";
+import { cartQueryKey } from "./use-cart";
 
 export function useAddToCart() {
   const queryClient = useQueryClient();
@@ -10,7 +11,7 @@ export function useAddToCart() {
   const mutation = useMutation({
     mutationFn: (input: AddCartItemInput) => container.cart.addItem(input),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["cart"] });
+      await queryClient.invalidateQueries({ queryKey: cartQueryKey });
     },
   });
 

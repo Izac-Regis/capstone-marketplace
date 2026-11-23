@@ -7,6 +7,7 @@ public record UserResponse(
         String name,
         String email,
         String role,
-        Instant createdAt
+        Instant createdAt,
+        String avatarUrl
 ) {
 }

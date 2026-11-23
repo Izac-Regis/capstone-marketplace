@@ -4,7 +4,7 @@ import { AuthCard } from "@/presentation/views/auth/auth-card";
 
 export const metadata: Metadata = {
   title: "Criar conta",
-  description: "Crie sua conta no Capstone Marketplace.",
+  description: "Crie sua conta no NordeShopping.",
 };
 
 export default function RegisterPage() {

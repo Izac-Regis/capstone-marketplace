@@ -1,5 +1,6 @@
 package com.capstone.marketplace.application.usecase;
 
+import com.capstone.marketplace.application.dto.product.ImageUploadCommand;
 import com.capstone.marketplace.application.dto.user.RegisterUserCommand;
 import com.capstone.marketplace.application.dto.user.UpdatePasswordCommand;
 import com.capstone.marketplace.application.dto.user.UpdateProfileCommand;
@@ -24,6 +25,10 @@ public class UserUseCase {
 
     public UserResult updateProfile(String userId, UpdateProfileCommand command) {
         return userService.updateProfile(userId, command);
+    }
+
+    public UserResult updateProfilePhoto(String userId, ImageUploadCommand file) {
+        return userService.updateProfilePhoto(userId, file);
     }
 
     public UserResult updatePassword(String userId, UpdatePasswordCommand command) {

@@ -2,9 +2,27 @@ import { describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { ProductCard } from "./components/product-card";
+import { CatalogHeader } from "./components/catalog-header";
 import { CategoryCards } from "./components/category-cards";
 import { FilterBar } from "./components/filter-bar";
 import { SearchHistory } from "./components/search-history";
+
+vi.mock("@/presentation/viewmodels/use-cart", () => ({
+  useCartCount: () => 3,
+}));
+
+vi.mock("@/presentation/viewmodels/use-session", () => ({
+  useSession: () => ({
+    user: {
+      id: "user-1",
+      name: "Gabriel Silva",
+      email: "gabriel@example.com",
+      avatarUrl: "http://localhost:9000/marketplace-images/users/user-1/avatar.png",
+    },
+    isAuthenticated: true,
+    isLoading: false,
+  }),
+}));
 
 vi.mock("@/presentation/viewmodels/use-categories", () => ({
   useCategories: () => ({
@@ -23,6 +41,23 @@ vi.mock("@/presentation/viewmodels/use-categories", () => ({
 }));
 
 describe("Componentes de Catálogo e Filtragem", () => {
+  it("mostra no header da home a quantidade de itens do carrinho", () => {
+    const html = renderToString(
+      createElement(CatalogHeader, {
+        search: "",
+        onSearchChange: () => {},
+        onOpenFilter: () => {},
+      }),
+    );
+
+    expect(html).toContain("Meu carrinho");
+    expect(html).toContain(">3</span>");
+    expect(html).toContain("Foto de perfil de Gabriel Silva");
+    expect(html).toContain(
+      "http://localhost:9000/marketplace-images/users/user-1/avatar.png",
+    );
+  });
+
   it("renderiza o ProductCard com preço em BRL, título e badge de destaque", () => {
     const html = renderToString(
       createElement(ProductCard, {

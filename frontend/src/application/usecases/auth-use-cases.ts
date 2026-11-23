@@ -31,6 +31,10 @@ export class AuthUseCases {
     return this.repository.updateProfile(input);
   }
 
+  updateProfilePhoto(file: File): Promise<User> {
+    return this.repository.updateProfilePhoto(file);
+  }
+
   updatePassword(input: UpdatePasswordInput): Promise<User> {
     return this.repository.updatePassword(input);
   }

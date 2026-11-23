@@ -64,6 +64,22 @@ describe("FetchHttpClient", () => {
     await expect(client.delete("/v1/cart/items/1")).resolves.toBeUndefined();
   });
 
+  it("envia FormData sem definir Content-Type manualmente", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ ok: true }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const client = new FetchHttpClient({ baseUrl: "http://api.test/api" });
+    const formData = new FormData();
+    formData.append("file", new File(["img"], "avatar.png", { type: "image/png" }));
+
+    await client.patch("/v1/users/me/photo", { body: formData });
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(init.method).toBe("PATCH");
+    expect(init.body).toBe(formData);
+    expect((init.headers as Headers).get("Content-Type")).toBeNull();
+  });
+
   it("converte falha de rede em AppError de network", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("fetch failed")));
 

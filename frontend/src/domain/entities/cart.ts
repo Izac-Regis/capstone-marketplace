@@ -22,3 +22,7 @@ export interface AddCartItemInput {
 export interface UpdateCartItemQuantityInput {
   quantity: number;
 }
+
+export function getCartItemCount(items: CartItem[]): number {
+  return items.reduce((total, item) => total + item.quantity, 0);
+}
