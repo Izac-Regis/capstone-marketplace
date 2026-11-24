@@ -27,6 +27,7 @@ import com.capstone.marketplace.domain.repository.CategoryRepository;
 import com.capstone.marketplace.domain.repository.FavoriteRepository;
 import com.capstone.marketplace.domain.repository.OrderItemRepository;
 import com.capstone.marketplace.domain.repository.OrderRepository;
+import com.capstone.marketplace.domain.repository.PaymentRepository;
 import com.capstone.marketplace.domain.repository.ProductRepository;
 import com.capstone.marketplace.domain.repository.SellerApplicationRepository;
 import com.capstone.marketplace.domain.repository.UserRepository;
@@ -93,8 +94,9 @@ public class UseCaseConfig {
     @Bean
     public OrderService orderService(CartRepository cartRepository, CartItemRepository cartItemRepository,
                                      ProductRepository productRepository, OrderRepository orderRepository,
-                                     OrderItemRepository orderItemRepository) {
-        return new OrderService(cartRepository, cartItemRepository, productRepository, orderRepository, orderItemRepository);
+                                     OrderItemRepository orderItemRepository, PaymentRepository paymentRepository) {
+        return new OrderService(cartRepository, cartItemRepository, productRepository,
+                orderRepository, orderItemRepository, paymentRepository);
     }
 
     @Bean

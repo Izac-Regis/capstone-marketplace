@@ -16,8 +16,10 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Repository;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -83,6 +85,17 @@ public class ProductRepositoryImpl implements ProductRepository {
     @Override
     public Product save(Product product) {
         return mapper.toDomain(repository.save(mapper.toDocument(product)));
+    }
+
+    @Override
+    public boolean decrementStockIfAvailable(String productId, int quantity, Instant updatedAt) {
+        Query query = new Query(Criteria.where("_id").is(productId)
+                .and("status").is(Product.ProductStatus.ACTIVE)
+                .and("stock").gte(quantity));
+        Update update = new Update()
+                .inc("stock", -quantity)
+                .set("updatedAt", updatedAt);
+        return mongoTemplate.updateFirst(query, update, ProductDocument.class).getModifiedCount() == 1;
     }
 
     private Sort buildSort(List<SortCriteria> sort) {

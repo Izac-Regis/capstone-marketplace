@@ -15,6 +15,8 @@ public interface OrderMongoRepository extends MongoRepository<OrderDocument, Str
 
     Page<OrderDocument> findByBuyerId(String buyerId, Pageable pageable);
 
+    Page<OrderDocument> findByIdIn(List<String> ids, Pageable pageable);
+
     Optional<OrderDocument> findByIdAndBuyerId(String id, String buyerId);
 
     List<OrderDocument> findByBuyerIdAndStatus(String buyerId, Order.OrderStatus status);
