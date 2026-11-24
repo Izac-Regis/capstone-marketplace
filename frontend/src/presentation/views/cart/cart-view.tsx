@@ -206,14 +206,12 @@ export function CartView() {
               <p className="text-xs text-slate-500">Total do carrinho</p>
               <p className="text-xl font-semibold text-slate-900">{formatCurrencyBRL(totalPrice)}</p>
             </div>
-            <Button
-              size="lg"
-              isLoading={isCheckingOut}
-              disabled={items.length === 0}
-              onClick={() => void checkout()}
+            <Link
+              href="/checkout"
+              className="inline-flex h-11 items-center justify-center rounded-lg bg-brand-600 px-5 text-sm font-semibold text-white transition hover:bg-brand-700"
             >
               Finalizar compra
-            </Button>
+            </Link>
           </CardContent>
         </Card>
       ) : null}

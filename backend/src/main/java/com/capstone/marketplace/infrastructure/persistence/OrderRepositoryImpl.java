@@ -38,6 +38,15 @@ public class OrderRepositoryImpl implements OrderRepository {
     }
 
     @Override
+    public PageResult<Order> findByIdIn(List<String> ids, PageQuery pageQuery) {
+        if (ids == null || ids.isEmpty()) {
+            return new PageResult<>(List.of(), pageQuery.page(), pageQuery.size(), 0, 0);
+        }
+        Page<OrderDocument> page = repository.findByIdIn(ids, PaginationSupport.toPageRequest(pageQuery));
+        return PaginationSupport.toPageResult(page.map(mapper::toDomain));
+    }
+
+    @Override
     public List<Order> findByBuyerIdAndStatus(String buyerId, Order.OrderStatus status) {
         return repository.findByBuyerIdAndStatus(buyerId, status).stream().map(mapper::toDomain).toList();
     }

@@ -15,6 +15,8 @@ public interface OrderRepository {
 
     PageResult<Order> findByBuyerId(String buyerId, PageQuery pageQuery);
 
+    PageResult<Order> findByIdIn(List<String> ids, PageQuery pageQuery);
+
     List<Order> findByBuyerIdAndStatus(String buyerId, Order.OrderStatus status);
 
     Order save(Order order);

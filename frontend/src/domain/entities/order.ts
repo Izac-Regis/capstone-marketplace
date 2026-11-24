@@ -61,4 +61,6 @@ export interface CheckoutResult {
 
 export interface CheckoutInput {
   paymentMethod: PaymentMethod;
+  expectedTotal?: number;
+  simulateFailure?: boolean;
 }
