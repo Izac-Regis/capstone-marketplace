@@ -55,6 +55,17 @@ public class OrderController {
         return ResponseEntity.ok(response);
     }
 
+    @GetMapping("/seller/{orderId}")
+    @PreAuthorize("hasRole('SELLER')")
+    @Operation(summary = "Detalhar pedido com apenas os itens do vendedor autenticado")
+    public ResponseEntity<SellerOrderResponse> getSellerOrderById(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable String orderId) {
+        SellerOrderResponse response = mapper.toResponse(
+                orderUseCase.getSellerOrderById(principal.getId(), orderId));
+        return ResponseEntity.ok(response);
+    }
+
     @GetMapping
     @Operation(summary = "Histórico de pedidos do comprador autenticado")
     public ResponseEntity<PageResponse<BuyerOrderResponse>> getBuyerOrders(

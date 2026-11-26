@@ -221,6 +221,16 @@ public class OrderService {
                 ordersPage.totalElements());
     }
 
+    public SellerOrderResult getSellerOrderById(String sellerId, String orderId) {
+        List<OrderItem> sellerItems = orderItemRepository.findByOrderIdAndSellerId(orderId, sellerId);
+        if (sellerItems.isEmpty()) {
+            throw new ResourceNotFoundException("REQUEST_NOT_FOUND", "Pedido não encontrado para este vendedor.");
+        }
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("REQUEST_NOT_FOUND", "Pedido não encontrado."));
+        return toSellerOrderResult(order, sellerItems);
+    }
+
     private BuyerOrderResult toBuyerOrderResult(Order order, List<OrderItem> items) {
         List<BuyerOrderItemResult> itemResults = items.stream()
                 .map(item -> new BuyerOrderItemResult(

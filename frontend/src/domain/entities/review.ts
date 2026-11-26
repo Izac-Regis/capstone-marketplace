@@ -12,6 +12,7 @@ export interface Review {
   rate: number;
   comment: string | null;
   relevant: number;
+  votedByUser: boolean;
   createdAt: IsoDateString;
 }
 

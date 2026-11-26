@@ -2,7 +2,9 @@ package com.capstone.marketplace.domain.repository;
 
 import com.capstone.marketplace.domain.model.ReviewVote;
 
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public interface ReviewVoteRepository {
 
@@ -12,5 +14,7 @@ public interface ReviewVoteRepository {
 
     ReviewVote save(ReviewVote reviewVote);
 
-    void deleteByReviewIdAndUserId(String reviewId, String userId);
+    boolean deleteByReviewIdAndUserId(String reviewId, String userId);
+
+    Set<String> findVotedReviewIdsByUser(String userId, List<String> reviewIds);
 }

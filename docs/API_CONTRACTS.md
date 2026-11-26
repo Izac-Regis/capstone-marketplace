@@ -643,6 +643,14 @@ O endpoint retorna apenas itens pertencentes ao vendedor autenticado. Um pedido 
 
 Não retornar itens de outros vendedores nem o total global do pedido se isso não for necessário. `compradorId` também deve ser omitido salvo necessidade funcional justificada.
 
+### 6.5 `GET /api/v1/orders/seller/{orderId}` — Detalhar pedido do vendedor
+
+**Autenticação:** obrigatória; papel `SELLER`.
+
+Retorna o mesmo formato de item da listagem, mas apenas para o pedido informado e somente com os itens pertencentes ao vendedor autenticado. Pedido inexistente ou sem itens do vendedor retorna `404 REQUEST_NOT_FOUND`, sem revelar itens de outros vendedores.
+
+Erros: `401`; `403 SELLER_ROLE_REQUIRED`; `404 REQUEST_NOT_FOUND`.
+
 ---
 
 ## 7. Avaliações
@@ -651,7 +659,9 @@ Não retornar itens de outros vendedores nem o total global do pedido se isso n�
 
 **Autenticação:** pública.
 
-Query params: `page`, `size`, `sort`; padrão `createdAt,desc`.
+Query params: `page`, `size`, `sort`; padrão `createdAt,desc`. Valores aceitos para `sort`: `createdAt`, `relevance` e `rate`, com sufixo `,asc` ou `,desc`.
+
+Quando há usuário autenticado, cada avaliação inclui `votedByUser`, indicando se aquele usuário já marcou a avaliação como relevante.
 
 **`200 OK`**
 ```json
@@ -667,6 +677,7 @@ Query params: `page`, `size`, `sort`; padrão `createdAt,desc`.
       "rate": 5,
       "comment": "Produto excelente.",
       "relevant": 3,
+      "votedByUser": false,
       "createdAt": "2026-10-21T14:10:00Z"
     }
   ],

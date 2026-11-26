@@ -7,7 +7,10 @@ import com.capstone.marketplace.infrastructure.persistence.repository.ReviewVote
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Repository
 @RequiredArgsConstructor
@@ -32,7 +35,17 @@ public class ReviewVoteRepositoryImpl implements ReviewVoteRepository {
     }
 
     @Override
-    public void deleteByReviewIdAndUserId(String reviewId, String userId) {
-        repository.deleteByReviewIdAndUserId(reviewId, userId);
+    public boolean deleteByReviewIdAndUserId(String reviewId, String userId) {
+        return repository.deleteByReviewIdAndUserId(reviewId, userId) > 0;
+    }
+
+    @Override
+    public Set<String> findVotedReviewIdsByUser(String userId, List<String> reviewIds) {
+        if (reviewIds.isEmpty()) {
+            return Set.of();
+        }
+        return repository.findByUserIdAndReviewIdIn(userId, reviewIds).stream()
+                .map(vote -> vote.getReviewId())
+                .collect(Collectors.toSet());
     }
 }

@@ -7,4 +7,5 @@ export interface OrderRepository {
   getBuyerOrder(requestId: string): Promise<BuyerOrder>;
   // exige papel SELLER
   listSellerOrders(page?: number, size?: number): Promise<Page<SellerOrder>>;
+  getSellerOrder(orderId: string): Promise<SellerOrder>;
 }

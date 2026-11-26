@@ -25,4 +25,8 @@ export class OrderUseCases {
   listSellerOrders(page?: number, size?: number): Promise<Page<SellerOrder>> {
     return this.repository.listSellerOrders(page, size);
   }
+
+  getSellerOrder(orderId: string): Promise<SellerOrder> {
+    return this.repository.getSellerOrder(orderId);
+  }
 }

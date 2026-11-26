@@ -9,6 +9,7 @@ public record ReviewResult(
         Integer rate,
         String comment,
         Integer relevant,
+        boolean votedByUser,
         Instant createdAt
 ) {
 }
