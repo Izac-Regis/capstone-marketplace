@@ -19,4 +19,8 @@ public interface ReviewRepository {
     Optional<Review> findByProductIdAndUserIdAndOrderId(String productId, String userId, String orderId);
 
     Review save(Review review);
+
+    void incrementRelevance(String reviewId);
+
+    void decrementRelevance(String reviewId);
 }

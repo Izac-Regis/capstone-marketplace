@@ -3,8 +3,15 @@ import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { ProductDetailView } from "./product-detail-view";
 
+const mockUseSession = vi.fn<
+  () => {
+    isAuthenticated: boolean;
+    user: { id: string; name: string; email: string; role: string } | null;
+  }
+>(() => ({ isAuthenticated: false, user: null }));
+
 vi.mock("@/presentation/viewmodels/use-session", () => ({
-  useSession: () => ({ isAuthenticated: false, user: null }),
+  useSession: () => mockUseSession(),
 }));
 vi.mock("@/presentation/viewmodels/use-add-to-cart", () => ({
   useAddToCart: () => ({ addToCart: async () => {}, isAdding: false, error: null, isSuccess: false, reset: () => {} }),
@@ -14,6 +21,9 @@ vi.mock("@/presentation/viewmodels/use-product-favorite", () => ({
 }));
 vi.mock("@/presentation/viewmodels/use-create-review", () => ({
   useCreateReview: () => ({ createReview: async () => ({}), isSubmitting: false, error: null, isSuccess: false, reset: () => {} }),
+}));
+vi.mock("@/presentation/viewmodels/use-review-relevance", () => ({
+  useReviewRelevance: () => ({ toggleRelevance: async () => ({ reviewId: "rev-1", nextRelevant: true }), pendingReviewId: null, error: null, reset: () => {} }),
 }));
 
 describe("Página de detalhe do produto", () => {
@@ -40,6 +50,7 @@ describe("Página de detalhe do produto", () => {
               rate: 5,
               comment: "Ótimo produto",
               relevant: 2,
+              votedByUser: false,
               createdAt: "2026-01-01T00:00:00Z",
             },
           ],
@@ -88,5 +99,91 @@ describe("Página de detalhe do produto", () => {
 
     expect(html).toContain("Produto inativo, indisponível para compra.");
     expect(html).toContain("Ainda não há avaliações para este produto.");
+  });
+
+  it("exibe formulário de avaliação e botão de relevância quando autenticado", () => {
+    mockUseSession.mockReturnValueOnce({
+      isAuthenticated: true,
+      user: { id: "u2", name: "Carlos", email: "carlos@test.com", role: "CONSUMER" },
+    });
+
+    const html = renderToString(
+      createElement(ProductDetailView, {
+        product: {
+          id: "prod-1",
+          name: "Teclado",
+          description: "Mecânico",
+          price: 250,
+          stock: 5,
+          isActive: true,
+          images: [],
+          seller: { id: "seller-1", name: "Loja" },
+        },
+        reviews: {
+          content: [
+            {
+              id: "rev-1",
+              productId: "prod-1",
+              author: { id: "u1", name: "Maria" },
+              rate: 5,
+              comment: "Excelente",
+              relevant: 1,
+              votedByUser: false,
+              createdAt: "2026-01-01T00:00:00Z",
+            },
+          ],
+          currentPage: 0,
+          pageSize: 20,
+          totalPages: 1,
+          totalElements: 1,
+        },
+      }),
+    );
+
+    expect(html).toContain("Escrever avaliação");
+    expect(html).toContain("Marcar como relevante");
+  });
+
+  it("já exibe avaliação marcada como relevante pelo usuário autenticado", () => {
+    mockUseSession.mockReturnValueOnce({
+      isAuthenticated: true,
+      user: { id: "u2", name: "Carlos", email: "carlos@test.com", role: "CONSUMER" },
+    });
+
+    const html = renderToString(
+      createElement(ProductDetailView, {
+        product: {
+          id: "prod-1",
+          name: "Teclado",
+          description: null,
+          price: 250,
+          stock: 5,
+          isActive: true,
+          images: [],
+          seller: { id: "seller-1", name: "Loja" },
+        },
+        reviews: {
+          content: [
+            {
+              id: "rev-1",
+              productId: "prod-1",
+              author: { id: "u1", name: "Maria" },
+              rate: 5,
+              comment: "Excelente",
+              relevant: 1,
+              votedByUser: true,
+              createdAt: "2026-01-01T00:00:00Z",
+            },
+          ],
+          currentPage: 0,
+          pageSize: 20,
+          totalPages: 1,
+          totalElements: 1,
+        },
+      }),
+    );
+
+    expect(html).toContain("Remover relevância");
+    expect(html).not.toContain("Marcar como relevante");
   });
 });

@@ -26,4 +26,8 @@ export class HttpOrderRepository implements OrderRepository {
   listSellerOrders(page = 0, size = 20): Promise<Page<SellerOrder>> {
     return this.http.get<Page<SellerOrder>>("/v1/orders/seller", { query: { page, size } });
   }
+
+  getSellerOrder(orderId: string): Promise<SellerOrder> {
+    return this.http.get<SellerOrder>(`/v1/orders/seller/${encodeURIComponent(orderId)}`);
+  }
 }

@@ -29,6 +29,8 @@ import com.capstone.marketplace.domain.repository.OrderItemRepository;
 import com.capstone.marketplace.domain.repository.OrderRepository;
 import com.capstone.marketplace.domain.repository.PaymentRepository;
 import com.capstone.marketplace.domain.repository.ProductRepository;
+import com.capstone.marketplace.domain.repository.ReviewRepository;
+import com.capstone.marketplace.domain.repository.ReviewVoteRepository;
 import com.capstone.marketplace.domain.repository.SellerApplicationRepository;
 import com.capstone.marketplace.domain.repository.UserRepository;
 import org.springframework.context.annotation.Bean;
@@ -105,8 +107,20 @@ public class UseCaseConfig {
     }
 
     @Bean
-    public ReviewService reviewService() {
-        return new ReviewService();
+    public ReviewService reviewService(
+            ReviewRepository reviewRepository,
+            ReviewVoteRepository reviewVoteRepository,
+            ProductRepository productRepository,
+            OrderRepository orderRepository,
+            OrderItemRepository orderItemRepository,
+            UserRepository userRepository) {
+        return new ReviewService(
+                reviewRepository,
+                reviewVoteRepository,
+                productRepository,
+                orderRepository,
+                orderItemRepository,
+                userRepository);
     }
 
     @Bean

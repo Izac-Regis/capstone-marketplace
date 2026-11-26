@@ -6,9 +6,9 @@ import type { HttpClient } from "../http/http-client";
 export class HttpReviewRepository implements ReviewRepository {
   constructor(private readonly http: HttpClient) {}
 
-  listByProduct(productId: string, page = 0, size = 20): Promise<Page<Review>> {
+  listByProduct(productId: string, page = 0, size = 20, sort = "createdAt,desc"): Promise<Page<Review>> {
     return this.http.get<Page<Review>>(`/v1/products/${encodeURIComponent(productId)}/reviews`, {
-      query: { page, size },
+      query: { page, size, sort },
     });
   }
 

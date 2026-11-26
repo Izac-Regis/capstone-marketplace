@@ -9,6 +9,10 @@ import com.capstone.marketplace.infrastructure.persistence.mapper.ReviewPersiste
 import com.capstone.marketplace.infrastructure.persistence.repository.ReviewMongoRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
@@ -19,6 +23,7 @@ public class ReviewRepositoryImpl implements ReviewRepository {
 
     private final ReviewMongoRepository repository;
     private final ReviewPersistenceMapper mapper;
+    private final MongoTemplate mongoTemplate;
 
     @Override
     public Optional<Review> findById(String id) {
@@ -49,5 +54,21 @@ public class ReviewRepositoryImpl implements ReviewRepository {
     @Override
     public Review save(Review review) {
         return mapper.toDomain(repository.save(mapper.toDocument(review)));
+    }
+
+    @Override
+    public void incrementRelevance(String reviewId) {
+        mongoTemplate.updateFirst(
+                Query.query(Criteria.where("_id").is(reviewId)),
+                new Update().inc("relevanceCount", 1),
+                ReviewDocument.class);
+    }
+
+    @Override
+    public void decrementRelevance(String reviewId) {
+        mongoTemplate.updateFirst(
+                Query.query(Criteria.where("_id").is(reviewId).and("relevanceCount").gt(0)),
+                new Update().inc("relevanceCount", -1),
+                ReviewDocument.class);
     }
 }

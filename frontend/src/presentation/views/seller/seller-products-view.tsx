@@ -102,9 +102,17 @@ export function SellerProductsView() {
             pode ser comprado, mas o histórico de pedidos anteriores é preservado.
           </p>
         </div>
-        <Button variant="secondary" size="sm" onClick={() => void refetch()}>
-          Atualizar lista
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/seller/orders"
+            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          >
+            Pedidos recebidos
+          </Link>
+          <Button variant="secondary" size="sm" onClick={() => void refetch()}>
+            Atualizar lista
+          </Button>
+        </div>
       </div>
 
       {notice ? (

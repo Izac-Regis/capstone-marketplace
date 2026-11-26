@@ -30,4 +30,8 @@ public class OrderUseCase {
     public PageResult<SellerOrderResult> getSellerOrders(String sellerId, int page, int size) {
         return orderService.getSellerOrders(sellerId, page, size);
     }
+
+    public SellerOrderResult getSellerOrderById(String sellerId, String orderId) {
+        return orderService.getSellerOrderById(sellerId, orderId);
+    }
 }

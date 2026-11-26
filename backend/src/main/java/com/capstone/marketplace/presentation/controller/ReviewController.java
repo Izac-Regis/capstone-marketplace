@@ -37,9 +37,12 @@ public class ReviewController {
     public ResponseEntity<PageResponse<ReviewResponse>> listReviews(
             @PathVariable String productId,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(defaultValue = "createdAt,desc") String sort,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        String userId = principal == null ? null : principal.getId();
         PageResponse<ReviewResponse> response = mapper.toPageResponse(
-                reviewUseCase.listReviews(productId, page, size));
+                reviewUseCase.listReviews(productId, page, size, sort, userId));
         return ResponseEntity.ok(response);
     }
 

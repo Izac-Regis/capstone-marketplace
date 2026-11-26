@@ -5,8 +5,8 @@ import type { ReviewRepository } from "@/domain/repositories/review-repository";
 export class ReviewUseCases {
   constructor(private readonly repository: ReviewRepository) {}
 
-  listByProduct(productId: string, page?: number, size?: number): Promise<Page<Review>> {
-    return this.repository.listByProduct(productId, page, size);
+  listByProduct(productId: string, page?: number, size?: number, sort?: string): Promise<Page<Review>> {
+    return this.repository.listByProduct(productId, page, size, sort);
   }
 
   create(productId: string, input: CreateReviewInput): Promise<Review> {

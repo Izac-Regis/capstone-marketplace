@@ -2,6 +2,8 @@ package com.capstone.marketplace.presentation.controller;
 
 import com.capstone.marketplace.application.dto.common.PageResult;
 import com.capstone.marketplace.application.dto.order.CheckoutResult;
+import com.capstone.marketplace.application.dto.order.SellerOrderItemResult;
+import com.capstone.marketplace.application.dto.order.SellerOrderResult;
 import com.capstone.marketplace.application.dto.product.ProductDetailResult;
 import com.capstone.marketplace.application.dto.product.SellerSummary;
 import com.capstone.marketplace.application.dto.review.ReviewAuthor;
@@ -9,6 +11,9 @@ import com.capstone.marketplace.application.dto.review.ReviewResult;
 import com.capstone.marketplace.application.usecase.OrderUseCase;
 import com.capstone.marketplace.application.usecase.ProductUseCase;
 import com.capstone.marketplace.application.usecase.ReviewUseCase;
+import com.capstone.marketplace.domain.exception.ConflictException;
+import com.capstone.marketplace.domain.exception.ForbiddenException;
+import com.capstone.marketplace.domain.exception.ResourceNotFoundException;
 import com.capstone.marketplace.domain.model.User;
 import com.capstone.marketplace.infrastructure.security.CustomUserDetailsService;
 import com.capstone.marketplace.infrastructure.security.JwtAuthenticationFilter;
@@ -35,8 +40,10 @@ import java.util.List;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -137,6 +144,51 @@ class AuthzMiddlewareWebTest {
     }
 
     @Test
+    @DisplayName("GET /v1/orders/seller/{orderId} com CONSUMER retorna 403 SELLER_ROLE_REQUIRED")
+    void sellerOrderDetailWithConsumerReturns403() throws Exception {
+        String token = tokenFor("buyer-1", User.UserStatus.ACTIVE, User.Role.CONSUMER);
+
+        mockMvc.perform(get("/v1/orders/seller/ord-1")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("SELLER_ROLE_REQUIRED"));
+
+        verifyNoInteractions(orderUseCase);
+    }
+
+    @Test
+    @DisplayName("GET /v1/orders/seller/{orderId} com SELLER retorna apenas itens do vendedor")
+    void sellerOrderDetailWithSellerReturns200() throws Exception {
+        String token = tokenFor("seller-1", User.UserStatus.ACTIVE, User.Role.SELLER);
+        when(orderUseCase.getSellerOrderById("seller-1", "ord-1")).thenReturn(new SellerOrderResult(
+                "ord-1", Instant.parse("2026-01-01T00:00:00Z"), "CONFIRMED", "APPROVED",
+                List.of(new SellerOrderItemResult(
+                        "prod-1", "Produto A", 2, new BigDecimal("10.00"), new BigDecimal("20.00"))),
+                new BigDecimal("20.00")));
+
+        mockMvc.perform(get("/v1/orders/seller/ord-1")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.requestId").value("ord-1"))
+                .andExpect(jsonPath("$.sellerItems.length()").value(1))
+                .andExpect(jsonPath("$.sellerItems[0].productId").value("prod-1"))
+                .andExpect(jsonPath("$.sellerSubtotal").value(20.00));
+    }
+
+    @Test
+    @DisplayName("GET /v1/orders/seller/{orderId} sem itens do vendedor retorna 404 REQUEST_NOT_FOUND")
+    void sellerOrderDetailNotFoundReturns404() throws Exception {
+        String token = tokenFor("seller-1", User.UserStatus.ACTIVE, User.Role.SELLER);
+        when(orderUseCase.getSellerOrderById("seller-1", "ord-999"))
+                .thenThrow(new ResourceNotFoundException("REQUEST_NOT_FOUND", "Pedido não encontrado para este vendedor."));
+
+        mockMvc.perform(get("/v1/orders/seller/ord-999")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("REQUEST_NOT_FOUND"));
+    }
+
+    @Test
     @DisplayName("POST /v1/products/{id}/reviews sem token retorna 401 UNAUTHORIZED")
     void createReviewWithoutAuthReturns401() throws Exception {
         mockMvc.perform(post("/v1/products/prod-1/reviews")
@@ -156,7 +208,7 @@ class AuthzMiddlewareWebTest {
         String token = tokenFor("buyer-1", User.UserStatus.ACTIVE, User.Role.CONSUMER);
         when(reviewUseCase.createReview(eq("prod-1"), eq("buyer-1"), any())).thenReturn(
                 new ReviewResult("rev-1", "prod-1",
-                        new ReviewAuthor("buyer-1", "Ana"), 5, "Excelente", 0, Instant.now()));
+                        new ReviewAuthor("buyer-1", "Ana"), 5, "Excelente", 0, false, Instant.now()));
 
         mockMvc.perform(post("/v1/products/prod-1/reviews")
                         .header("Authorization", "Bearer " + token)
@@ -170,6 +222,82 @@ class AuthzMiddlewareWebTest {
         mockMvc.perform(put("/v1/reviews/rev-1/relevance")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isNoContent());
+    }
+
+    @Test
+    @DisplayName("POST /v1/products/{id}/reviews rejeita nota fora do intervalo com 400")
+    void createReviewWithInvalidRatingReturns400() throws Exception {
+        String token = tokenFor("buyer-1", User.UserStatus.ACTIVE, User.Role.CONSUMER);
+
+        mockMvc.perform(post("/v1/products/prod-1/reviews")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"nota":6,"comment":"Inválida"}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+
+        verifyNoInteractions(reviewUseCase);
+    }
+
+    @Test
+    @DisplayName("POST /v1/products/{id}/reviews mapeia 403 REVIEW_NOT_ALLOWED e 409 REVIEW_ALREADY_EXISTS")
+    void createReviewMapsBusinessErrors() throws Exception {
+        String token = tokenFor("buyer-1", User.UserStatus.ACTIVE, User.Role.CONSUMER);
+
+        when(reviewUseCase.createReview(eq("prod-1"), eq("buyer-1"), any()))
+                .thenThrow(new ForbiddenException("REVIEW_NOT_ALLOWED", "Pedido confirmado necessário."));
+        mockMvc.perform(post("/v1/products/prod-1/reviews")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"nota":5}
+                                """))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("REVIEW_NOT_ALLOWED"));
+
+        when(reviewUseCase.createReview(eq("prod-1"), eq("buyer-1"), any()))
+                .thenThrow(new ConflictException("REVIEW_ALREADY_EXISTS", "Você já avaliou este produto."));
+        mockMvc.perform(post("/v1/products/prod-1/reviews")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"nota":5}
+                                """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("REVIEW_ALREADY_EXISTS"));
+    }
+
+    @Test
+    @DisplayName("GET /v1/products/{id}/reviews repassa sort e identidade, incluindo votedByUser")
+    void listReviewsAuthenticatedIncludesVoteState() throws Exception {
+        String token = tokenFor("buyer-1", User.UserStatus.ACTIVE, User.Role.CONSUMER);
+        when(reviewUseCase.listReviews("prod-1", 0, 20, "relevance,asc", "buyer-1"))
+                .thenReturn(new PageResult<>(List.of(new ReviewResult(
+                        "rev-1", "prod-1", new ReviewAuthor("user-1", "Ana"), 5, "Ótimo", 3, true, Instant.now())),
+                        0, 20, 1, 1));
+
+        mockMvc.perform(get("/v1/products/prod-1/reviews")
+                        .param("sort", "relevance,asc")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].votedByUser").value(true))
+                .andExpect(jsonPath("$.content[0].relevant").value(3));
+
+        verify(reviewUseCase).listReviews("prod-1", 0, 20, "relevance,asc", "buyer-1");
+    }
+
+    @Test
+    @DisplayName("DELETE /v1/reviews/{id}/relevance autenticado retorna 204")
+    void removeRelevanceWithAuthReturns204() throws Exception {
+        String token = tokenFor("buyer-1", User.UserStatus.ACTIVE, User.Role.CONSUMER);
+
+        mockMvc.perform(delete("/v1/reviews/rev-1/relevance")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isNoContent());
+
+        verify(reviewUseCase).removeRelevance("rev-1", "buyer-1");
     }
 
     @Test

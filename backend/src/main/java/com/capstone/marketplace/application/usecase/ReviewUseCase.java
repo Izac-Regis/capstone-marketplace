@@ -13,8 +13,8 @@ public class ReviewUseCase {
         this.reviewService = reviewService;
     }
 
-    public PageResult<ReviewResult> listReviews(String productId, int page, int size) {
-        return reviewService.listReviews(productId, page, size);
+    public PageResult<ReviewResult> listReviews(String productId, int page, int size, String sort, String userId) {
+        return reviewService.listReviews(productId, page, size, sort, userId);
     }
 
     public ReviewResult createReview(String productId, String userId, CreateReviewCommand command) {

@@ -193,20 +193,36 @@ export function AccountHubView() {
         </Link>
 
         {user.role === "SELLER" ? (
-          <Link
-            href="/seller/products"
-            className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs transition hover:border-purple-500 hover:shadow-sm"
-          >
-            <div className="rounded-lg bg-purple-50 p-2 text-purple-600">
-              <svg className="size-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-              </svg>
-            </div>
-            <div>
-              <div className="text-xs text-slate-500">Gestão</div>
-              <div className="text-sm font-semibold text-slate-900">Meus Produtos</div>
-            </div>
-          </Link>
+          <>
+            <Link
+              href="/seller/products"
+              className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs transition hover:border-purple-500 hover:shadow-sm"
+            >
+              <div className="rounded-lg bg-purple-50 p-2 text-purple-600">
+                <svg className="size-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                </svg>
+              </div>
+              <div>
+                <div className="text-xs text-slate-500">Gestão</div>
+                <div className="text-sm font-semibold text-slate-900">Meus Produtos</div>
+              </div>
+            </Link>
+            <Link
+              href="/seller/orders"
+              className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs transition hover:border-indigo-500 hover:shadow-sm"
+            >
+              <div className="rounded-lg bg-indigo-50 p-2 text-indigo-600">
+                <svg className="size-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                </svg>
+              </div>
+              <div>
+                <div className="text-xs text-slate-500">Vendas</div>
+                <div className="text-sm font-semibold text-slate-900">Pedidos Recebidos</div>
+              </div>
+            </Link>
+          </>
         ) : (
           <button
             type="button"

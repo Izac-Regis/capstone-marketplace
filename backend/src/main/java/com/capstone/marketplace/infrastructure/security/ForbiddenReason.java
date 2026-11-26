@@ -27,7 +27,8 @@ record ForbiddenReason(String code, String message) {
         boolean productManagement = ("POST".equals(method) && path.equals("/v1/products"))
                 || (("PUT".equals(method) || "PATCH".equals(method)) && path.matches("/v1/products/[^/]+"))
                 || (("POST".equals(method) || "DELETE".equals(method)) && path.matches("/v1/products/[^/]+/images"));
-        boolean sellerOrders = "GET".equals(method) && path.equals("/v1/orders/seller");
+        boolean sellerOrders = "GET".equals(method)
+                && (path.equals("/v1/orders/seller") || path.matches("/v1/orders/seller/[^/]+"));
         if (productManagement || sellerOrders) {
             return SELLER_ROLE_REQUIRED;
         }

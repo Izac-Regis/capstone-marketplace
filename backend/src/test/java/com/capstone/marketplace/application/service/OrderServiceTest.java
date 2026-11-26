@@ -322,6 +322,8 @@ class OrderServiceTest {
         assertThat(sellerOrder.sellerItems()).hasSize(1);
         assertThat(sellerOrder.sellerItems().get(0).productId()).isEqualTo("prod-1");
         assertThat(sellerOrder.sellerSubtotal()).isEqualByComparingTo("200.00");
+        // Garante que o total global do pedido (500.00) e itens de outros vendedores não são expostos
+        assertThat(sellerOrder.sellerSubtotal()).isNotEqualByComparingTo(order.getTotal());
     }
 
     @Test
