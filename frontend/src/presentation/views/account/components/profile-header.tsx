@@ -60,17 +60,17 @@ export function ProfileHeader({
 
   return (
     <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex items-center gap-4">
-        <div className="relative group">
+      <div className="flex items-center gap-4 min-w-0">
+        <div className="relative group shrink-0">
           {user.avatarUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={user.avatarUrl}
               alt={`Foto de perfil de ${user.name}`}
-              className="size-20 rounded-full object-cover shadow-md ring-4 ring-white"
+              className="size-20 shrink-0 rounded-full object-cover shadow-md ring-4 ring-white"
             />
           ) : (
-            <div className="flex size-20 items-center justify-center rounded-full bg-linear-to-tr from-brand-600 to-brand-500 text-2xl font-bold text-white shadow-md ring-4 ring-white">
+            <div className="flex size-20 shrink-0 items-center justify-center rounded-full bg-linear-to-tr from-brand-600 to-brand-500 text-2xl font-bold text-white shadow-md ring-4 ring-white">
               {initials}
             </div>
           )}

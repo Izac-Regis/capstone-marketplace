@@ -69,7 +69,7 @@ export function CatalogView() {
         activeFiltersCount={activeFiltersCount}
       />
 
-      <main className="mx-auto max-w-7xl px-4 py-6">
+      <main className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-6">
         <SearchHistory onSelectTerm={setSearch} />
 
         <CategoryCards
