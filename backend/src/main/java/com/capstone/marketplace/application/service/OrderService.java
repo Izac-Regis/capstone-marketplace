@@ -90,6 +90,8 @@ public class OrderService {
             BigDecimal unitPrice = product.getPrice();
             BigDecimal subtotal = unitPrice.multiply(BigDecimal.valueOf(cartItem.getQuantity()));
             total = total.add(subtotal);
+            String imageUrl = product.getImages() == null || product.getImages().isEmpty()
+                    ? null : product.getImages().get(0);
 
             validatedItems.add(cartItem);
             // Snapshot comercial do produto no momento da compra (preserva histórico do pedido)
@@ -97,12 +99,25 @@ public class OrderService {
                     .productId(product.getId())
                     .sellerId(product.getSellerId())
                     .productName(product.getName())
+                    .productDescription(product.getDescription())
+                    .productImageUrl(imageUrl)
+                    .productCategory(product.getCategory())
                     .unitPrice(unitPrice)
                     .quantity(cartItem.getQuantity())
                     .subtotal(subtotal)
+                    .snapshottedAt(now)
                     .build());
             itemResults.add(new CheckoutItemResult(
-                    product.getId(), buyerId, product.getName(), unitPrice, cartItem.getQuantity(), subtotal));
+                    product.getId(),
+                    buyerId,
+                    product.getName(),
+                    product.getDescription(),
+                    imageUrl,
+                    product.getCategory(),
+                    unitPrice,
+                    cartItem.getQuantity(),
+                    subtotal,
+                    now));
         }
 
         if (command != null && command.expectedTotal() != null
@@ -237,9 +252,13 @@ public class OrderService {
                         item.getProductId(),
                         item.getSellerId(),
                         item.getProductName(),
+                        item.getProductDescription(),
+                        item.getProductImageUrl(),
+                        item.getProductCategory(),
                         item.getUnitPrice(),
                         item.getQuantity(),
-                        item.getSubtotal()))
+                        item.getSubtotal(),
+                        item.getSnapshottedAt()))
                 .toList();
 
         return new BuyerOrderResult(
@@ -256,9 +275,13 @@ public class OrderService {
                 .map(item -> new SellerOrderItemResult(
                         item.getProductId(),
                         item.getProductName(),
+                        item.getProductDescription(),
+                        item.getProductImageUrl(),
+                        item.getProductCategory(),
                         item.getQuantity(),
                         item.getUnitPrice(),
-                        item.getSubtotal()))
+                        item.getSubtotal(),
+                        item.getSnapshottedAt()))
                 .toList();
 
         BigDecimal sellerSubtotal = sellerItems.stream()

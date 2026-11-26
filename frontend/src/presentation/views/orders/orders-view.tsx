@@ -1,15 +1,31 @@
 "use client";
 
+import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/presentation/components/ui/button";
 import { Card, CardContent } from "@/presentation/components/ui/card";
 import { getErrorMessage } from "@/presentation/lib/error-message";
 import { formatCurrencyBRL } from "@/presentation/lib/format";
+import { formatOrderStatus, formatPaymentStatus } from "@/presentation/lib/order-labels";
 import { useBuyerOrders } from "@/presentation/viewmodels/use-orders";
 
 export function OrdersView() {
-  const { user, isAuthenticated, isSessionLoading, orders, isLoading, isError, error, refetch } =
-    useBuyerOrders();
+  const [page, setPage] = useState(0);
+  const size = 20;
+  const {
+    user,
+    isAuthenticated,
+    isSessionLoading,
+    orders,
+    pageData,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useBuyerOrders(page, size);
+  const totalPages = pageData?.totalPages ?? 0;
+  const totalElements = pageData?.totalElements ?? 0;
 
   if (isSessionLoading) {
     return (
@@ -99,10 +115,16 @@ export function OrdersView() {
                   </div>
                   <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
                     <span className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-800">
-                      Pedido: {order.requestStatus}
+                      Pedido: {formatOrderStatus(order.requestStatus)}
                     </span>
-                    <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-emerald-800">
-                      Pagamento: {order.paymentStatus}
+                    <span
+                      className={`rounded-full px-2.5 py-1 ${
+                        order.paymentStatus === "APPROVED"
+                          ? "bg-emerald-100 text-emerald-800"
+                          : "bg-amber-100 text-amber-800"
+                      }`}
+                    >
+                      Pagamento: {formatPaymentStatus(order.paymentStatus)}
                     </span>
                   </div>
                 </div>
@@ -111,11 +133,27 @@ export function OrdersView() {
                   {order.itens.map((item) => (
                     <div
                       key={`${order.id}-${item.productId}`}
-                      className="flex items-center justify-between text-slate-700"
+                      className="flex items-center justify-between gap-3 text-slate-700"
                     >
-                      <span>
-                        {item.quantity}x {item.productNameSnapshot}
-                      </span>
+                      <div className="flex min-w-0 items-center gap-3">
+                        {item.productImageUrlSnapshot ? (
+                          <Image
+                            src={item.productImageUrlSnapshot}
+                            alt={item.productNameSnapshot}
+                            width={40}
+                            height={40}
+                            className="h-10 w-10 shrink-0 rounded-md border border-slate-200 object-cover"
+                          />
+                        ) : null}
+                        <div className="min-w-0">
+                          <p className="truncate">
+                            {item.quantity}x {item.productNameSnapshot}
+                          </p>
+                          {item.productCategorySnapshot ? (
+                            <p className="text-xs text-slate-500">{item.productCategorySnapshot}</p>
+                          ) : null}
+                        </div>
+                      </div>
                       <span className="font-medium">{formatCurrencyBRL(item.subtotal)}</span>
                     </div>
                   ))}
@@ -135,6 +173,30 @@ export function OrdersView() {
               </CardContent>
             </Card>
           ))}
+        </div>
+      ) : null}
+
+      {!isLoading && !isError && totalPages > 1 ? (
+        <div className="flex items-center justify-center gap-3">
+          <button
+            type="button"
+            disabled={page <= 0}
+            onClick={() => setPage((current) => current - 1)}
+            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 disabled:opacity-40"
+          >
+            Anterior
+          </button>
+          <span className="text-xs text-slate-600">
+            Página {page + 1} de {totalPages} ({totalElements} pedidos)
+          </span>
+          <button
+            type="button"
+            disabled={page + 1 >= totalPages}
+            onClick={() => setPage((current) => current + 1)}
+            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 disabled:opacity-40"
+          >
+            Próxima
+          </button>
         </div>
       ) : null}
     </div>

@@ -1,6 +1,8 @@
 package com.capstone.marketplace.presentation.controller;
 
 import com.capstone.marketplace.application.dto.common.PageResult;
+import com.capstone.marketplace.application.dto.order.BuyerOrderItemResult;
+import com.capstone.marketplace.application.dto.order.BuyerOrderResult;
 import com.capstone.marketplace.application.dto.order.CheckoutResult;
 import com.capstone.marketplace.application.dto.order.SellerOrderItemResult;
 import com.capstone.marketplace.application.dto.order.SellerOrderResult;
@@ -144,6 +146,54 @@ class AuthzMiddlewareWebTest {
     }
 
     @Test
+    @DisplayName("GET /v1/orders sem token retorna 401 UNAUTHORIZED")
+    void buyerOrdersWithoutAuthReturns401() throws Exception {
+        mockMvc.perform(get("/v1/orders"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+
+        verifyNoInteractions(orderUseCase);
+    }
+
+    @Test
+    @DisplayName("GET /v1/orders/{requestId} sem token retorna 401 UNAUTHORIZED")
+    void buyerOrderDetailWithoutAuthReturns401() throws Exception {
+        mockMvc.perform(get("/v1/orders/order-1"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+
+        verifyNoInteractions(orderUseCase);
+    }
+
+    @Test
+    @DisplayName("GET /v1/orders com comprador autenticado expõe id, data, itens e total")
+    void buyerOrdersWithAuthReturns200() throws Exception {
+        String token = tokenFor("buyer-1", User.UserStatus.ACTIVE, User.Role.CONSUMER);
+        Instant createdAt = Instant.parse("2026-01-01T12:00:00Z");
+        BuyerOrderItemResult item = new BuyerOrderItemResult(
+                "prod-1", "seller-1", "Mouse", "Mouse com sensor", "https://cdn.example.com/mouse.png",
+                "Periféricos", new BigDecimal("150.00"), 1, new BigDecimal("150.00"), createdAt);
+        BuyerOrderResult order = new BuyerOrderResult(
+                "order-1", "CONFIRMED", "APPROVED", List.of(item), new BigDecimal("150.00"), createdAt);
+
+        when(orderUseCase.getBuyerOrders(eq("buyer-1"), anyInt(), anyInt()))
+                .thenReturn(new PageResult<>(List.of(order), 0, 20, 1, 1L));
+
+        mockMvc.perform(get("/v1/orders")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].id").value("order-1"))
+                .andExpect(jsonPath("$.content[0].requestStatus").value("CONFIRMED"))
+                .andExpect(jsonPath("$.content[0].paymentStatus").value("APPROVED"))
+                .andExpect(jsonPath("$.content[0].itens[0].productNameSnapshot").value("Mouse"))
+                .andExpect(jsonPath("$.content[0].itens[0].productImageUrlSnapshot")
+                        .value("https://cdn.example.com/mouse.png"))
+                .andExpect(jsonPath("$.content[0].totalPrice").value(150.00))
+                .andExpect(jsonPath("$.content[0].createdAt").value("2026-01-01T12:00:00Z"))
+                .andExpect(jsonPath("$.totalPages").value(1));
+    }
+
+    @Test
     @DisplayName("GET /v1/orders/seller/{orderId} com CONSUMER retorna 403 SELLER_ROLE_REQUIRED")
     void sellerOrderDetailWithConsumerReturns403() throws Exception {
         String token = tokenFor("buyer-1", User.UserStatus.ACTIVE, User.Role.CONSUMER);
@@ -160,10 +210,12 @@ class AuthzMiddlewareWebTest {
     @DisplayName("GET /v1/orders/seller/{orderId} com SELLER retorna apenas itens do vendedor")
     void sellerOrderDetailWithSellerReturns200() throws Exception {
         String token = tokenFor("seller-1", User.UserStatus.ACTIVE, User.Role.SELLER);
+        Instant createdAt = Instant.parse("2026-01-01T00:00:00Z");
         when(orderUseCase.getSellerOrderById("seller-1", "ord-1")).thenReturn(new SellerOrderResult(
-                "ord-1", Instant.parse("2026-01-01T00:00:00Z"), "CONFIRMED", "APPROVED",
+                "ord-1", createdAt, "CONFIRMED", "APPROVED",
                 List.of(new SellerOrderItemResult(
-                        "prod-1", "Produto A", 2, new BigDecimal("10.00"), new BigDecimal("20.00"))),
+                        "prod-1", "Produto A", "Descrição A", "https://cdn.example.com/prod-1.png", "Periféricos",
+                        2, new BigDecimal("10.00"), new BigDecimal("20.00"), createdAt)),
                 new BigDecimal("20.00")));
 
         mockMvc.perform(get("/v1/orders/seller/ord-1")

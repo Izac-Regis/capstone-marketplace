@@ -9,6 +9,7 @@ import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 
 @Data
 @Builder
@@ -29,7 +30,11 @@ public class OrderItemDocument {
     private String sellerId;
 
     private String productName;
+    private String productDescription;
+    private String productImageUrl;
+    private String productCategory;
     private BigDecimal unitPrice;
     private Integer quantity;
     private BigDecimal subtotal;
+    private Instant snapshottedAt;
 }

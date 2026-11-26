@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import logo from "@/assets/logo-ns.png";
 import { UserAvatar } from "@/presentation/components/ui/user-avatar";
 import { useCartCount } from "@/presentation/viewmodels/use-cart";
 import { useSession } from "@/presentation/viewmodels/use-session";
@@ -51,10 +52,10 @@ export function CatalogHeader({
 
         <Link href="/" className="flex shrink-0 items-center gap-2">
           <Image
-            src="/images/logo-ns.png"
+            src={logo}
             alt="NS Norde Shopping"
-            width={130}
-            height={36}
+            width={1284}
+            height={1225}
             className="h-8 w-auto object-contain"
             priority
           />

@@ -55,6 +55,7 @@ describe("Tela de revisão e confirmação de compra", () => {
 
     expect(html).toContain("Revisão e confirmação da compra");
     expect(html).toContain("Forma de pagamento");
+    expect(html).toContain("Cartão de crédito (simulado)");
     expect(html).toContain("Vendedor:");
     expect(html).toContain("seller-1");
     expect(html).toContain("seller-2");
@@ -93,7 +94,11 @@ describe("Tela de revisão e confirmação de compra", () => {
     expect(html).toContain("Pedido #");
     expect(html).toContain("order-123");
     expect(html).toContain("Pagamento aprovado");
-    expect(html).toContain("CREDIT_CARD_MOCK");
+    expect(html).toContain("Confirmado");
+    expect(html).toContain("Aprovado");
+    expect(html).toContain("Cartão de crédito (simulado)");
+    expect(html).not.toContain("CREDIT_CARD_MOCK");
+    expect(html).not.toContain("APPROVED");
     expect(html).toContain("Ver meus pedidos");
   });
 

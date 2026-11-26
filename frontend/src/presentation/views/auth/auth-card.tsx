@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import logo from "@/assets/logo-ns.png";
 import { useLoginForm } from "@/presentation/viewmodels/use-login-form";
 import { useRegisterForm } from "@/presentation/viewmodels/use-register-form";
 import {
@@ -32,13 +33,7 @@ export function AuthCard({ initialTab = "login" }: AuthCardProps) {
       <div className="mx-auto w-full max-w-[420px] rounded-[32px] border border-slate-100 bg-white p-7 shadow-xl shadow-slate-200/50 transition-all sm:p-9">
         <div className="flex justify-center">
           <div className="relative h-20 w-20 overflow-hidden rounded-2xl shadow-sm">
-            <Image
-              src="/images/logo-ns.png"
-              alt="Logo"
-              fill
-              className="object-contain"
-              priority
-            />
+            <Image src={logo} alt="Logo" fill className="object-contain" priority />
           </div>
         </div>
 

@@ -8,22 +8,24 @@ import { Button } from "@/presentation/components/ui/button";
 import { Card, CardContent } from "@/presentation/components/ui/card";
 import { getErrorMessage } from "@/presentation/lib/error-message";
 import { formatCurrencyBRL } from "@/presentation/lib/format";
+import {
+  formatOrderStatus,
+  formatPaymentMethod,
+  formatPaymentStatus,
+} from "@/presentation/lib/order-labels";
 import { useCheckout } from "@/presentation/viewmodels/use-checkout";
 
-const PAYMENT_OPTIONS: Array<{ value: PaymentMethod; label: string; description: string }> = [
+const PAYMENT_OPTIONS: Array<{ value: PaymentMethod; description: string }> = [
   {
     value: "CREDIT_CARD_MOCK",
-    label: "Cartão de crédito",
     description: "Aprovação imediata.",
   },
   {
     value: "PIX",
-    label: "Pix",
     description: "Confirmação instantânea.",
   },
   {
     value: "BOLETO",
-    label: "Boleto bancário",
     description: "Pagamento via boleto.",
   },
 ];
@@ -92,15 +94,21 @@ export function CheckoutView() {
             <div className="grid gap-3 rounded-lg border border-emerald-200 bg-white p-4 text-sm sm:grid-cols-3">
               <div>
                 <p className="text-xs text-slate-500">Status do pedido</p>
-                <p className="font-semibold text-slate-900">{checkoutResult.requestStatus}</p>
+                <p className="font-semibold text-slate-900">
+                  {formatOrderStatus(checkoutResult.requestStatus)}
+                </p>
               </div>
               <div>
                 <p className="text-xs text-slate-500">Status do pagamento</p>
-                <p className="font-semibold text-slate-900">{checkoutResult.paymentStatus}</p>
+                <p className="font-semibold text-slate-900">
+                  {formatPaymentStatus(checkoutResult.paymentStatus)}
+                </p>
               </div>
               <div>
                 <p className="text-xs text-slate-500">Método de pagamento</p>
-                <p className="font-semibold text-slate-900">{checkoutResult.simulatedPaymentMethod}</p>
+                <p className="font-semibold text-slate-900">
+                  {formatPaymentMethod(checkoutResult.simulatedPaymentMethod)}
+                </p>
               </div>
             </div>
 
@@ -299,7 +307,9 @@ export function CheckoutView() {
                         className="mt-1"
                       />
                       <div>
-                        <p className="text-sm font-medium text-slate-900">{option.label}</p>
+                        <p className="text-sm font-medium text-slate-900">
+                          {formatPaymentMethod(option.value)}
+                        </p>
                         <p className="text-xs text-slate-500">{option.description}</p>
                       </div>
                     </label>

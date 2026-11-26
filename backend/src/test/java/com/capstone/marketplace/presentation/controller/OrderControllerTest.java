@@ -92,6 +92,26 @@ class OrderControllerTest {
         assertThat(actualSeller.getBody()).isSameAs(sellerResp);
     }
 
+    @Test
+    @DisplayName("GET /v1/orders/{requestId}: delega a consulta usando o id do comprador autenticado")
+    void getOrderById_delegatesAuthenticatedBuyerId() {
+        Instant createdAt = Instant.parse("2026-01-01T12:00:00Z");
+        BuyerOrderResult result = new BuyerOrderResult(
+                "order-1", "CONFIRMED", "APPROVED", List.of(), new BigDecimal("150.00"), createdAt);
+        BuyerOrderResponse response = new BuyerOrderResponse(
+                "order-1", "CONFIRMED", "APPROVED", List.of(), new BigDecimal("150.00"), createdAt);
+
+        when(orderUseCase.getBuyerOrderById("buyer-1", "order-1")).thenReturn(result);
+        when(mapper.toResponse(result)).thenReturn(response);
+
+        ResponseEntity<BuyerOrderResponse> actual =
+                controller.getBuyerOrderById(principal("buyer-1"), "order-1");
+
+        assertThat(actual.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(actual.getBody()).isSameAs(response);
+        verify(orderUseCase).getBuyerOrderById("buyer-1", "order-1");
+    }
+
     private UserPrincipal principal(String id) {
         User user = User.builder()
                 .id(id)

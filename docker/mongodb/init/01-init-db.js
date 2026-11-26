@@ -330,6 +330,22 @@ db.createCollection("order_items", {
           bsonType: "string",
           description: "Nome do produto (snapshot imutável)",
         },
+        productDescription: {
+          bsonType: ["string", "null"],
+          description: "Descrição do produto (snapshot imutável)",
+        },
+        productImageUrl: {
+          bsonType: ["string", "null"],
+          description: "Primeira imagem do produto (snapshot imutável)",
+        },
+        productCategory: {
+          bsonType: ["string", "null"],
+          description: "Categoria do produto (snapshot imutável)",
+        },
+        snapshottedAt: {
+          bsonType: ["date", "null"],
+          description: "Instante em que o snapshot foi registrado",
+        },
         unitPrice: {
           bsonType: "decimal",
           description: "Preço unitário (snapshot imutável)",
