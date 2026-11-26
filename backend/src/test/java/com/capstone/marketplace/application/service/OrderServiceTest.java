@@ -211,6 +211,9 @@ class OrderServiceTest {
         Cart cart = Cart.builder().id("cart-1").userId("buyer-1").status(Cart.CartStatus.ACTIVE).build();
         CartItem cartItem = CartItem.builder().id("ci-1").cartId("cart-1").productId("prod-1").quantity(2).build();
         Product product = Product.builder().id("prod-1").sellerId("seller-1").name("Teclado RGB")
+                .description("Teclado com switches mecânicos")
+                .images(List.of("https://cdn.example.com/teclado.png"))
+                .category("Periféricos")
                 .price(new BigDecimal("150.00")).stock(5).status(Product.ProductStatus.ACTIVE).build();
 
         when(cartRepository.findByUserIdAndStatus("buyer-1", Cart.CartStatus.ACTIVE)).thenReturn(Optional.of(cart));
@@ -236,8 +239,12 @@ class OrderServiceTest {
         assertThat(result.items()).hasSize(1);
         assertThat(result.items().get(0).productId()).isEqualTo("prod-1");
         assertThat(result.items().get(0).productNameSnapshot()).isEqualTo("Teclado RGB");
+        assertThat(result.items().get(0).productDescriptionSnapshot()).isEqualTo("Teclado com switches mecânicos");
+        assertThat(result.items().get(0).productImageUrlSnapshot()).isEqualTo("https://cdn.example.com/teclado.png");
+        assertThat(result.items().get(0).productCategorySnapshot()).isEqualTo("Periféricos");
         assertThat(result.items().get(0).unitPriceSnapshot()).isEqualByComparingTo("150.00");
         assertThat(result.items().get(0).subtotal()).isEqualByComparingTo("300.00");
+        assertThat(result.items().get(0).snapshottedAt()).isEqualTo(FIXED_NOW);
 
         ArgumentCaptor<List<OrderItem>> itemsCaptor = ArgumentCaptor.forClass(List.class);
         verify(orderItemRepository).saveAll(itemsCaptor.capture());
@@ -246,9 +253,13 @@ class OrderServiceTest {
         assertThat(savedItem.getProductId()).isEqualTo("prod-1");
         assertThat(savedItem.getSellerId()).isEqualTo("seller-1");
         assertThat(savedItem.getProductName()).isEqualTo("Teclado RGB");
+        assertThat(savedItem.getProductDescription()).isEqualTo("Teclado com switches mecânicos");
+        assertThat(savedItem.getProductImageUrl()).isEqualTo("https://cdn.example.com/teclado.png");
+        assertThat(savedItem.getProductCategory()).isEqualTo("Periféricos");
         assertThat(savedItem.getUnitPrice()).isEqualByComparingTo("150.00");
         assertThat(savedItem.getQuantity()).isEqualTo(2);
         assertThat(savedItem.getSubtotal()).isEqualByComparingTo("300.00");
+        assertThat(savedItem.getSnapshottedAt()).isEqualTo(FIXED_NOW);
 
         ArgumentCaptor<Payment> paymentCaptor = ArgumentCaptor.forClass(Payment.class);
         verify(paymentRepository).save(paymentCaptor.capture());
@@ -292,6 +303,7 @@ class OrderServiceTest {
         product.setPrice(new BigDecimal("120.00"));
 
         assertThat(result.items().get(0).productNameSnapshot()).isEqualTo("Mouse");
+        assertThat(result.items().get(0).productImageUrlSnapshot()).isNull();
         assertThat(result.items().get(0).unitPriceSnapshot()).isEqualByComparingTo("80.00");
         assertThat(result.simulatedPaymentMethod()).isEqualTo("PIX");
         assertThat(product.getId()).isEqualTo("prod-1");
@@ -351,5 +363,63 @@ class OrderServiceTest {
         assertThatThrownBy(() -> service.getBuyerOrderById("buyer-1", "order-99"))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .satisfies(ex -> assertThat(((ResourceNotFoundException) ex).getCode()).isEqualTo("REQUEST_NOT_FOUND"));
+    }
+
+    @Test
+    @DisplayName("getBuyerOrders: isola por comprador e preserva metadados de paginação e data")
+    void getBuyerOrders_isolatesBuyerAndKeepsPaginationMetadata() {
+        Order ownOrder = Order.builder()
+                .id("order-1").buyerId("buyer-1").total(new BigDecimal("150.00"))
+                .status(Order.OrderStatus.CONFIRMED).paymentStatus(Order.PaymentStatus.APPROVED)
+                .createdAt(FIXED_NOW).build();
+
+        when(orderRepository.findByBuyerId(eq("buyer-1"), any(PageQuery.class)))
+                .thenReturn(new PageResult<>(List.of(ownOrder), 2, 20, 5, 95));
+        when(orderItemRepository.findByOrderIdIn(List.of("order-1"))).thenReturn(List.of());
+
+        PageResult<BuyerOrderResult> page = service.getBuyerOrders("buyer-1", 2, 20);
+
+        assertThat(page.content()).extracting(BuyerOrderResult::id).containsExactly("order-1");
+        assertThat(page.currentPage()).isEqualTo(2);
+        assertThat(page.pageSize()).isEqualTo(20);
+        assertThat(page.totalPages()).isEqualTo(5);
+        assertThat(page.totalElements()).isEqualTo(95);
+        assertThat(page.content().get(0).createdAt()).isEqualTo(FIXED_NOW);
+        verify(orderRepository).findByBuyerId(eq("buyer-1"), any(PageQuery.class));
+    }
+
+    @Test
+    @DisplayName("getBuyerOrderById: retorna pedido próprio com itens, total e data; nega pedido de outro comprador")
+    void getBuyerOrderById_returnsOwnOrderAndRejectsForeignOrder() {
+        OrderItem item = OrderItem.builder()
+                .id("oi-1").orderId("order-1").productId("prod-1").sellerId("seller-1")
+                .productName("Mouse").unitPrice(new BigDecimal("150.00")).quantity(1)
+                .subtotal(new BigDecimal("150.00")).snapshottedAt(FIXED_NOW).build();
+        Order order = Order.builder()
+                .id("order-1").buyerId("buyer-1").total(new BigDecimal("150.00"))
+                .status(Order.OrderStatus.CONFIRMED).paymentStatus(Order.PaymentStatus.APPROVED)
+                .createdAt(FIXED_NOW).build();
+
+        when(orderRepository.findByIdAndBuyerId("order-1", "buyer-1")).thenReturn(Optional.of(order));
+        when(orderItemRepository.findByOrderId("order-1")).thenReturn(List.of(item));
+        when(orderRepository.findByIdAndBuyerId("order-2", "buyer-1")).thenReturn(Optional.empty());
+
+        BuyerOrderResult result = service.getBuyerOrderById("buyer-1", "order-1");
+
+        assertThat(result.id()).isEqualTo("order-1");
+        assertThat(result.requestStatus()).isEqualTo("CONFIRMED");
+        assertThat(result.paymentStatus()).isEqualTo("APPROVED");
+        assertThat(result.totalPrice()).isEqualByComparingTo("150.00");
+        assertThat(result.createdAt()).isEqualTo(FIXED_NOW);
+        assertThat(result.itens()).hasSize(1);
+        assertThat(result.itens().get(0).productNameSnapshot()).isEqualTo("Mouse");
+        assertThat(result.itens().get(0).snapshottedAt()).isEqualTo(FIXED_NOW);
+
+        assertThatThrownBy(() -> service.getBuyerOrderById("buyer-1", "order-2"))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .satisfies(ex -> assertThat(((ResourceNotFoundException) ex).getCode()).isEqualTo("REQUEST_NOT_FOUND"));
+        verify(orderRepository).findByIdAndBuyerId("order-2", "buyer-1");
+        verify(orderItemRepository).findByOrderId("order-1");
+        verify(orderItemRepository, never()).findByOrderId("order-2");
     }
 }

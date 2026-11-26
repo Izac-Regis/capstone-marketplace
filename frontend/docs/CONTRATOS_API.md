@@ -491,7 +491,7 @@ Valores aceitos devem ser enumerados. Para o MVP, pode existir apenas `CREDIT_CA
 3. Validar existência, estado ativo e preço vigente de todos os produtos.
 4. Validar estoque suficiente para todas as quantidades.
 5. Executar a operação de forma atômica: se algum item falhar, não criar pedido confirmado nem decrementar parcialmente o estoque.
-6. Registrar snapshots de nome, preço e vendedor de cada item.
+6. Registrar snapshots de nome, descrição, imagem, categoria, preço e vendedor de cada item.
 7. Simular o pagamento e registrar explicitamente o resultado.
 8. Se aprovado, decrementar o estoque de todos os itens e esvaziar o carrinho na mesma unidade transacional.
 9. Retornar o pedido criado.
@@ -511,9 +511,13 @@ Valores aceitos devem ser enumerados. Para o MVP, pode existir apenas `CREDIT_CA
       "productId": "651f8a2b3c1d4e5f6a7b0001",
       "buyerId": "651f8a2b3c1d4e5f6a7b8c9d",
       "productNameSnapshot": "Teclado Mecânico RGB",
+      "productDescriptionSnapshot": "Teclado com switches mecânicos",
+      "productImageUrlSnapshot": "https://cdn.example.com/teclado.png",
+      "productCategorySnapshot": "Periféricos",
       "unitPriceSnapshot": 250.00,
       "quantity": 2,
-      "subtotal": 500.00
+      "subtotal": 500.00,
+      "snapshottedAt": "2026-10-21T14:05:00Z"
     }
   ],
   "totalValue": 500.00,
@@ -581,9 +585,13 @@ O servidor retorna apenas pedidos do comprador autenticado.
           "productId": "651f8a2b3c1d4e5f6a7b0001",
           "sellerId": "651f8a2b3c1d4e5f6a7b8c9d",
           "productNameSnapshot": "Teclado Mecânico RGB",
+          "productDescriptionSnapshot": "Teclado com switches mecânicos",
+          "productImageUrlSnapshot": "https://cdn.example.com/teclado.png",
+          "productCategorySnapshot": "Periféricos",
           "unitPriceSnapshot": 250.00,
           "quantity": 2,
-          "subtotal": 500.00
+          "subtotal": 500.00,
+          "snapshottedAt": "2026-10-21T14:05:00Z"
         }
       ],
       "totalPrice": 500.00,
@@ -626,9 +634,13 @@ O endpoint retorna apenas itens pertencentes ao vendedor autenticado. Um pedido 
         {
           "productId": "651f8a2b3c1d4e5f6a7b0001",
           "productNameSnapshot": "Teclado Mecânico RGB",
+          "productDescriptionSnapshot": "Teclado com switches mecânicos",
+          "productImageUrlSnapshot": "https://cdn.example.com/teclado.png",
+          "productCategorySnapshot": "Periféricos",
           "quantity": 2,
           "unitPriceSnapshot": 250.00,
-          "subtotal": 500.00
+          "subtotal": 500.00,
+          "snapshottedAt": "2026-10-21T14:05:00Z"
         }
       ],
       "sellerSubtotal": 500.00

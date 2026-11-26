@@ -8,9 +8,13 @@ export interface BuyerOrderItem {
   productId: string;
   sellerId: string;
   productNameSnapshot: string;
+  productDescriptionSnapshot?: string | null;
+  productImageUrlSnapshot?: string | null;
+  productCategorySnapshot?: string | null;
   unitPriceSnapshot: number;
   quantity: number;
   subtotal: number;
+  snapshottedAt?: IsoDateString | null;
 }
 
 export interface BuyerOrder {
@@ -25,9 +29,13 @@ export interface BuyerOrder {
 export interface SellerOrderItem {
   productId: string;
   productNameSnapshot: string;
+  productDescriptionSnapshot?: string | null;
+  productImageUrlSnapshot?: string | null;
+  productCategorySnapshot?: string | null;
   quantity: number;
   unitPriceSnapshot: number;
   subtotal: number;
+  snapshottedAt?: IsoDateString | null;
 }
 
 export interface SellerOrder {
@@ -43,9 +51,13 @@ export interface CheckoutOrderItem {
   productId: string;
   buyerId: string;
   productNameSnapshot: string;
+  productDescriptionSnapshot?: string | null;
+  productImageUrlSnapshot?: string | null;
+  productCategorySnapshot?: string | null;
   unitPriceSnapshot: number;
   quantity: number;
   subtotal: number;
+  snapshottedAt?: IsoDateString | null;
 }
 
 export interface CheckoutResult {

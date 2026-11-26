@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import logo from "@/assets/logo-ns.png";
 import { Button } from "@/presentation/components/ui/button";
 import { UserAvatar } from "@/presentation/components/ui/user-avatar";
 import { useUiStore } from "@/presentation/stores/ui-store";
@@ -25,10 +26,10 @@ export function SiteHeader() {
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4">
         <Link href="/" className="flex items-center gap-2 shrink-0" onClick={closeMenu}>
           <Image
-            src="/images/logo-ns.png"
+            src={logo}
             alt="NS Norde Shopping"
-            width={130}
-            height={36}
+            width={1284}
+            height={1225}
             className="h-8 w-auto object-contain"
             priority
           />

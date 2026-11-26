@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 
 @Data
 @Builder
@@ -18,7 +19,11 @@ public class OrderItem {
     private String productId;
     private String sellerId;
     private String productName;
+    private String productDescription;
+    private String productImageUrl;
+    private String productCategory;
     private BigDecimal unitPrice;
     private Integer quantity;
     private BigDecimal subtotal;
+    private Instant snapshottedAt;
 }
