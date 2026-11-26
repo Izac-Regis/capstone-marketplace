@@ -5,8 +5,8 @@ import Link from "next/link";
 import logo from "@/assets/logo-ns.png";
 import { Button } from "@/presentation/components/ui/button";
 import { UserAvatar } from "@/presentation/components/ui/user-avatar";
-import { useUiStore } from "@/presentation/stores/ui-store";
 import { useSession } from "@/presentation/viewmodels/use-session";
+import { useCartCount } from "@/presentation/viewmodels/use-cart";
 
 const navigation = [
   { href: "/", label: "Catálogo" },
@@ -17,112 +17,121 @@ const navigation = [
 
 export function SiteHeader() {
   const { user, isAuthenticated, isLoading, logout } = useSession();
-  const isMenuOpen = useUiStore((state) => state.isMobileMenuOpen);
-  const toggleMenu = useUiStore((state) => state.toggleMobileMenu);
-  const closeMenu = useUiStore((state) => state.closeMobileMenu);
+  const cartCount = useCartCount();
 
   return (
-    <header className="bg-[#FCD228] shadow-sm">
-      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4">
-        <Link href="/" className="flex items-center gap-2 shrink-0" onClick={closeMenu}>
+    <header className="w-full bg-[#FCD228] px-3 py-2.5 sm:px-4 sm:py-3 shadow-sm">
+      <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 sm:gap-6 sm:px-6 lg:px-8">
+        {/* Esquerda: Logo NS (Sem hambúrguer) */}
+        <Link href="/" className="flex shrink-0 items-center">
           <Image
             src={logo}
             alt="NS Norde Shopping"
             width={1284}
             height={1225}
-            className="h-8 w-auto object-contain"
+            className="h-7 w-auto object-contain sm:h-8"
             priority
           />
         </Link>
 
+        {/* Centro: Navegação Principal Desktop */}
         <nav className="hidden items-center gap-1 md:flex" aria-label="Navegação principal">
           {navigation.map((item) => (
             <Link
               key={item.href}
               href={item.href}
-              className="text-slate-800 hover:bg-yellow-300 rounded-lg px-3 py-2 text-sm font-medium transition-colors"
+              className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-900 transition-colors hover:bg-yellow-300"
             >
               {item.label}
             </Link>
           ))}
         </nav>
 
-        <div className="hidden items-center gap-2 md:flex">
+        {/* Direita: Carrinho e Perfil (Sempre visíveis, nunca cortados) */}
+        <div className="flex shrink-0 items-center gap-2 sm:gap-4">
+          {/* Carrinho de Compras */}
+          <Link
+            href="/cart"
+            className="flex shrink-0 items-center gap-1.5 rounded-lg p-1.5 text-sm font-semibold text-slate-900 transition hover:bg-yellow-300"
+            title="Meu carrinho"
+          >
+            <svg className="size-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"
+              />
+            </svg>
+            <span className="hidden md:inline">Meu carrinho</span>
+            <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[#FF4081] text-[11px] font-bold text-white shadow">
+              {cartCount}
+            </span>
+          </Link>
+
+          {/* Perfil do Usuário */}
           {isLoading ? (
-            <span className="text-slate-700 text-sm opacity-70">Carregando…</span>
+            <span className="text-slate-700 text-xs sm:text-sm opacity-70 shrink-0">Carregando…</span>
           ) : isAuthenticated && user ? (
-            <>
+            <div className="flex shrink-0 items-center gap-2">
               <Link
                 href="/account"
-                className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium text-slate-900 hover:bg-yellow-300 transition-colors"
+                className="flex shrink-0 items-center gap-2 rounded-full p-0.5 text-sm font-semibold text-slate-900 transition hover:bg-yellow-300 sm:px-2 sm:py-1"
+                title="Minha conta"
               >
                 <UserAvatar
                   name={user.name}
                   avatarUrl={user.avatarUrl}
-                  className="size-7"
-                  size={28}
+                  className="size-8 shrink-0 shadow-xs ring-2 ring-white/50"
+                  size={32}
                 />
-                <span>{user.name.split(" ")[0]}</span>
+                <span className="hidden md:inline font-medium text-slate-900">
+                  {user.name.trim().split(/\s+/)[0]}
+                </span>
               </Link>
-              <Button variant="secondary" size="sm" onClick={() => void logout()}>
+              <Button
+                variant="secondary"
+                size="sm"
+                className="hidden md:inline-flex"
+                onClick={() => void logout()}
+              >
                 Sair
               </Button>
-            </>
+            </div>
           ) : (
-            <>
+            <div className="flex shrink-0 items-center gap-2">
               <Link
                 href="/login"
-                className="text-slate-800 hover:bg-yellow-300 rounded-lg px-3 py-2 text-sm font-medium transition-colors"
+                className="flex shrink-0 items-center rounded-full bg-slate-900 px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-white transition hover:bg-slate-700"
               >
                 Entrar
               </Link>
               <Link
                 href="/register"
-                className="bg-slate-900 hover:bg-slate-700 rounded-lg px-3 py-2 text-sm font-medium text-white transition-colors"
+                className="hidden sm:inline-flex items-center rounded-full border border-slate-900/20 px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-slate-900 transition hover:bg-yellow-300"
               >
                 Criar conta
               </Link>
-            </>
+            </div>
           )}
         </div>
-
-        <Button
-          variant="ghost"
-          size="sm"
-          className="md:hidden"
-          aria-expanded={isMenuOpen}
-          aria-controls="mobile-navigation"
-          onClick={toggleMenu}
-        >
-          Menu
-        </Button>
       </div>
 
-      {isMenuOpen ? (
-        <nav
-          id="mobile-navigation"
-          className="border-t border-yellow-500/30 space-y-1 px-4 py-3 md:hidden"
-          aria-label="Navegação principal (mobile)"
-        >
-          {navigation.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={closeMenu}
-              className="text-slate-800 hover:bg-yellow-300 block rounded-lg px-3 py-2 text-sm font-medium transition-colors"
-            >
-              {item.label}
-            </Link>
-          ))}
+      {/* Navegação Mobile limpa em linha única */}
+      <nav
+        aria-label="Navegação rápida mobile"
+        className="mt-2 flex items-center justify-around border-t border-yellow-400/50 pt-2 text-xs font-semibold text-slate-800 md:hidden"
+      >
+        {navigation.map((item) => (
           <Link
-            href={isAuthenticated ? "/account" : "/login"}
-            onClick={closeMenu}
-            className="text-slate-800 hover:bg-yellow-300 block rounded-lg px-3 py-2 text-sm font-medium transition-colors"
+            key={item.href}
+            href={item.href}
+            className="rounded px-2.5 py-1 transition-colors hover:bg-yellow-300"
           >
-            {isAuthenticated ? "Minha conta" : "Entrar"}
+            {item.label}
           </Link>
-        </nav>
-      ) : null}
+        ))}
+      </nav>
     </header>
   );
 }

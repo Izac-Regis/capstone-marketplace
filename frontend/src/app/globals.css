@@ -15,11 +15,11 @@
 
 @layer base {
   html {
-    @apply h-full;
+    @apply h-full w-full overflow-x-hidden;
   }
 
   body {
-    @apply bg-slate-50 text-slate-900 min-h-full antialiased;
+    @apply bg-slate-50 text-slate-900 min-h-full w-full overflow-x-hidden antialiased;
     font-family: var(--font-sans);
   }
 

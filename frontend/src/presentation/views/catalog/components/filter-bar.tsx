@@ -21,7 +21,7 @@ export function FilterBar({
   activeFiltersCount,
 }: FilterBarProps) {
   return (
-    <div className="flex items-center justify-between border-y border-slate-200 bg-white px-4 py-3 shadow-xs">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-y border-slate-200 bg-white px-4 py-2.5 sm:px-6 lg:px-8 shadow-xs">
       <div className="flex items-center gap-2">
         <label htmlFor="sort-select" className="text-xs font-semibold text-slate-700">
           Ordenar por:

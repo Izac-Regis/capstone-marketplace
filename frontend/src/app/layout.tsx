@@ -13,8 +13,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR">
-      <body>
+    <html lang="pt-BR" className="h-full w-full overflow-x-hidden">
+      <body className="min-h-full w-full overflow-x-hidden antialiased">
         <Providers>
           <AppShell>{children}</AppShell>
         </Providers>
