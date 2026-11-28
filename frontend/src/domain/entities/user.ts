@@ -1,6 +1,6 @@
 import type { IsoDateString } from "./common";
 
-export type UserRole = "CONSUMER" | "SELLER";
+export type UserRole = "CONSUMER" | "SELLER" | "ADMIN";
 
 export interface UserSummary {
   id: string;

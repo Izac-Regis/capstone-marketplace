@@ -3,6 +3,7 @@ import type {
   CreateProductInput,
   PatchProductInput,
   Product,
+  ProductImagesResult,
   ProductListQuery,
   ProductSummary,
   UpdateProductInput,
@@ -30,5 +31,13 @@ export class ProductUseCases {
 
   patch(productId: string, input: PatchProductInput): Promise<ProductSummary> {
     return this.repository.patch(productId, input);
+  }
+
+  uploadImages(productId: string, files: File[]): Promise<ProductImagesResult> {
+    return this.repository.uploadImages(productId, files);
+  }
+
+  deleteImage(productId: string, imageUrl: string): Promise<ProductImagesResult> {
+    return this.repository.deleteImage(productId, imageUrl);
   }
 }

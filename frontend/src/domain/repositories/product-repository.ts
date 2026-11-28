@@ -3,6 +3,7 @@ import type {
   CreateProductInput,
   PatchProductInput,
   Product,
+  ProductImagesResult,
   ProductListQuery,
   ProductSummary,
   UpdateProductInput,
@@ -16,4 +17,6 @@ export interface ProductRepository {
   create(input: CreateProductInput): Promise<ProductSummary>;
   update(productId: string, input: UpdateProductInput): Promise<ProductSummary>;
   patch(productId: string, input: PatchProductInput): Promise<ProductSummary>;
+  uploadImages(productId: string, files: File[]): Promise<ProductImagesResult>;
+  deleteImage(productId: string, imageUrl: string): Promise<ProductImagesResult>;
 }

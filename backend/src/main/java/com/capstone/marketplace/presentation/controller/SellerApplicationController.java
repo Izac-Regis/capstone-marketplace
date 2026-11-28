@@ -43,6 +43,14 @@ public class SellerApplicationController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
+    @GetMapping("/seller-applications/me")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Consultar minha solicitação de vendedor", description = "Retorna a solicitação mais recente ou null quando o usuário nunca solicitou")
+    public ResponseEntity<SellerApplicationResponse> getMyApplication(
+            @AuthenticationPrincipal UserPrincipal principal) {
+        return ResponseEntity.ok(mapper.toResponse(useCase.findMyApplication(principal.getId())));
+    }
+
     @GetMapping("/admin/seller-applications")
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Listar solicitações de vendedor", description = "Requer papel de administrador (ADMIN)")

@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { useCategories } from "@/presentation/viewmodels/use-categories";
+import { RatingStars } from "@/presentation/components/rating-stars";
+import { StarRatingInput } from "@/presentation/components/star-rating-input";
 import { formatCurrencyBRL } from "@/presentation/lib/format";
 
 interface FilterModalProps {
@@ -11,6 +13,8 @@ interface FilterModalProps {
   minPrice: number | null;
   maxPrice: number | null;
   onPriceChange: (min: number | null, max: number | null) => void;
+  minRating: number | null;
+  onRatingChange: (rating: number | null) => void;
   onReset: () => void;
 }
 
@@ -24,27 +28,33 @@ export function FilterModal({
   minPrice,
   maxPrice,
   onPriceChange,
+  minRating,
+  onRatingChange,
   onReset,
 }: FilterModalProps) {
   const { categories, isLoading } = useCategories();
   const [localCategory, setLocalCategory] = useState<string | null>(selectedCategory);
   const [localMin, setLocalMin] = useState<number>(minPrice ?? MIN_LIMIT);
   const [localMax, setLocalMax] = useState<number>(maxPrice ?? MAX_LIMIT);
+  const [localRating, setLocalRating] = useState<number | null>(minRating);
   const [previousFilters, setPreviousFilters] = useState({
     selectedCategory,
     minPrice,
     maxPrice,
+    minRating,
   });
 
   if (
     previousFilters.selectedCategory !== selectedCategory ||
     previousFilters.minPrice !== minPrice ||
-    previousFilters.maxPrice !== maxPrice
+    previousFilters.maxPrice !== maxPrice ||
+    previousFilters.minRating !== minRating
   ) {
-    setPreviousFilters({ selectedCategory, minPrice, maxPrice });
+    setPreviousFilters({ selectedCategory, minPrice, maxPrice, minRating });
     setLocalCategory(selectedCategory);
     setLocalMin(minPrice ?? MIN_LIMIT);
     setLocalMax(maxPrice ?? MAX_LIMIT);
+    setLocalRating(minRating);
   }
 
   const handleApply = () => {
@@ -52,6 +62,7 @@ export function FilterModal({
     const effectiveMin = localMin <= MIN_LIMIT ? null : localMin;
     const effectiveMax = localMax >= MAX_LIMIT ? null : localMax;
     onPriceChange(effectiveMin, effectiveMax);
+    onRatingChange(localRating);
     onClose();
   };
 
@@ -59,6 +70,7 @@ export function FilterModal({
     setLocalCategory(null);
     setLocalMin(MIN_LIMIT);
     setLocalMax(MAX_LIMIT);
+    setLocalRating(null);
     onReset();
     onClose();
   };
@@ -233,12 +245,19 @@ export function FilterModal({
 
         <div className="py-2">
           <label className="mb-2 block text-xs font-semibold text-slate-700">Avaliação</label>
-          <div className="flex items-center gap-1 text-blue-600">
-            {[1, 2, 3, 4].map((star) => (
-              <span key={star} className="text-base">★</span>
-            ))}
-            <span className="text-base text-slate-300">★</span>
-            <span className="ml-1 text-xs text-slate-500">a partir de 4 estrelas</span>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <StarRatingInput
+              value={localRating}
+              onChange={setLocalRating}
+              clearable
+              label="Filtrar por nota mínima"
+            />
+            <div className="flex items-center gap-2">
+              <RatingStars value={localRating ?? 0} size="sm" />
+              <span className="text-xs text-slate-500">
+                {localRating === null ? "Qualquer nota" : `a partir de ${localRating} estrelas`}
+              </span>
+            </div>
           </div>
         </div>
 

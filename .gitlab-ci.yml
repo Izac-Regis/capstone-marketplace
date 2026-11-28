@@ -29,7 +29,16 @@ backend:test:
       - .m2/repository
   script:
     - cd backend
+    # Unit Test
     - mvn $MAVEN_CLI_OPTS -Dmaven.repo.local="$CI_PROJECT_DIR/.m2/repository" test
+    # Quality Gate
+    # - mvn $MAVEN_CLI_OPTS
+    #   -Dmaven.repo.local="$CI_PROJECT_DIR/.m2/repository"
+    #   sonar:sonar
+    #   -Dsonar.projectKey=capstone-backend
+    #   -Dsonar.host.url=$SONAR_HOST_URL
+    #   -Dsonar.token=$SONAR_TOKEN
+    #   -Dsonar.qualitygate.wait=true
 
 frontend:test:
   stage: test
@@ -60,11 +69,25 @@ frontend:lint:
     - npm run lint
     - npm run typecheck
 
+backend:lint:
+  stage: lint
+  image: maven:3.9-eclipse-temurin-21
+  cache:
+    key:
+      files:
+        - backend/pom.xml
+    paths:
+      - .m2/repository
+  script:
+    - cd backend
+    - mvn $MAVEN_CLI_OPTS -Dmaven.repo.local="$CI_PROJECT_DIR/.m2/repository" checkstyle:check
+
 backend:build:
   stage: build
   image: maven:3.9-eclipse-temurin-21
   needs:
     - backend:test
+    - backend:lint
   cache:
     key:
       files:

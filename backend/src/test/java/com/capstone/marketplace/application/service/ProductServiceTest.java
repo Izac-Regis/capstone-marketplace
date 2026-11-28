@@ -9,12 +9,14 @@ import com.capstone.marketplace.application.dto.product.ProductSearchQuery;
 import com.capstone.marketplace.application.dto.product.SortCriteria;
 import com.capstone.marketplace.application.dto.product.SortField;
 import com.capstone.marketplace.application.dto.product.UpdateProductCommand;
+import com.capstone.marketplace.application.dto.review.ReviewStats;
 import com.capstone.marketplace.domain.exception.ForbiddenException;
 import com.capstone.marketplace.domain.exception.InvalidQueryParameterException;
 import com.capstone.marketplace.domain.exception.ResourceNotFoundException;
 import com.capstone.marketplace.domain.model.Product;
 import com.capstone.marketplace.domain.model.User;
 import com.capstone.marketplace.domain.repository.ProductRepository;
+import com.capstone.marketplace.domain.repository.ReviewRepository;
 import com.capstone.marketplace.domain.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -34,6 +36,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -47,34 +50,39 @@ class ProductServiceTest {
     @Mock
     private UserRepository userRepository;
 
+    @Mock
+    private ReviewRepository reviewRepository;
+
     private ProductService service;
 
     @BeforeEach
     void setUp() {
-        service = new ProductService(productRepository, userRepository);
+        service = new ProductService(productRepository, userRepository, reviewRepository, null,
+                java.time.Clock.systemUTC());
+        lenient().when(reviewRepository.findStatsByProductIds(any())).thenReturn(java.util.Map.of());
     }
 
     @Test
     @DisplayName("listProducts: repassa filter e sort corretos ao repositório")
     void listProducts_passesFilterAndSortToRepository() {
-        ProductFilter filter = new ProductFilter("boot", "shoes", null, null, null);
+        ProductFilter filter = new ProductFilter("boot", "shoes", null, null, null, null);
         List<SortCriteria> sort = List.of(new SortCriteria(SortField.PRICE, false));
         ProductSearchQuery query = new ProductSearchQuery(filter, sort, 0, 10);
 
         PageResult<Product> emptyPage = new PageResult<>(List.of(), 0, 10, 1, 0L);
-        when(productRepository.findByFilter(filter, sort, 0, 10)).thenReturn(emptyPage);
+        when(productRepository.findByFilter(filter, null, sort, 0, 10)).thenReturn(emptyPage);
         when(userRepository.findAllByIds(any())).thenReturn(List.of());
 
         service.listProducts(query);
 
-        verify(productRepository).findByFilter(eq(filter), eq(sort), eq(0), eq(10));
+        verify(productRepository).findByFilter(eq(filter), eq(null), eq(sort), eq(0), eq(10));
     }
 
     @Test
     @DisplayName("listProducts: minPrice > maxPrice lança InvalidQueryParameterException com parameter correto")
     void listProducts_minPriceGreaterThanMaxPrice_throwsException() {
         ProductFilter filter = new ProductFilter(null, null, null,
-                new BigDecimal("500"), new BigDecimal("100"));
+                new BigDecimal("500"), new BigDecimal("100"), null);
         ProductSearchQuery query = new ProductSearchQuery(filter,
                 List.of(new SortCriteria(SortField.CREATED_AT, true)), 0, 10);
 
@@ -91,10 +99,10 @@ class ProductServiceTest {
         Product p2 = buildProduct("p2", "seller-2");
         PageResult<Product> page = new PageResult<>(List.of(p1, p2), 0, 10, 1, 2L);
 
-        ProductFilter filter = new ProductFilter(null, null, null, null, null);
+        ProductFilter filter = new ProductFilter(null, null, null, null, null, null);
         ProductSearchQuery query = new ProductSearchQuery(filter, List.of(new SortCriteria(SortField.CREATED_AT, true)), 0, 10);
 
-        when(productRepository.findByFilter(any(), any(), anyInt(), anyInt())).thenReturn(page);
+        when(productRepository.findByFilter(any(), any(), any(), anyInt(), anyInt())).thenReturn(page);
         when(userRepository.findAllByIds(Set.of("seller-1", "seller-2"))).thenReturn(List.of(buildUser("seller-1", "Alice"), buildUser("seller-2", "Bob")));
 
         PageResult<com.capstone.marketplace.application.dto.product.ProductDetailResult> result = service.listProducts(query);
@@ -112,10 +120,10 @@ class ProductServiceTest {
         PageResult<Product> page = new PageResult<>(List.of(product), 0, 10, 1, 1L);
 
         ProductSearchQuery query = new ProductSearchQuery(
-                new ProductFilter(null, null, null, null, null),
+                new ProductFilter(null, null, null, null, null, null),
                 List.of(new SortCriteria(SortField.CREATED_AT, true)), 0, 10);
 
-        when(productRepository.findByFilter(any(), any(), anyInt(), anyInt())).thenReturn(page);
+        when(productRepository.findByFilter(any(), any(), any(), anyInt(), anyInt())).thenReturn(page);
         when(userRepository.findAllByIds(any())).thenReturn(List.of());
 
         PageResult<com.capstone.marketplace.application.dto.product.ProductDetailResult> result = service.listProducts(query);
@@ -126,13 +134,37 @@ class ProductServiceTest {
     @Test
     @DisplayName("listProducts: minPrice == maxPrice é válido")
     void listProducts_minPriceEqualsMaxPrice_valid() {
-        ProductFilter filter = new ProductFilter(null, null, null, new BigDecimal("100"), new BigDecimal("100"));
+        ProductFilter filter = new ProductFilter(null, null, null, new BigDecimal("100"), new BigDecimal("100"), null);
         ProductSearchQuery query = new ProductSearchQuery(filter, List.of(new SortCriteria(SortField.PRICE, false)), 0, 10);
 
-        when(productRepository.findByFilter(any(), any(), anyInt(), anyInt())).thenReturn(new PageResult<>(List.of(), 0, 10, 1, 0L));
+        when(productRepository.findByFilter(any(), any(), any(), anyInt(), anyInt())).thenReturn(new PageResult<>(List.of(), 0, 10, 1, 0L));
         when(userRepository.findAllByIds(any())).thenReturn(List.of());
 
         service.listProducts(query); // não deve lançar exceção
+    }
+
+    @Test
+    @DisplayName("listProducts: filtra por nota mínima e inclui média/contagem de avaliações")
+    void listProducts_minRating_appliesReviewFilterAndStats() {
+        Product product = buildProduct("p1", "seller-1");
+        ProductFilter filter = new ProductFilter(null, null, null, null, null, 4);
+        List<SortCriteria> sort = List.of(new SortCriteria(SortField.CREATED_AT, true));
+        ProductSearchQuery query = new ProductSearchQuery(filter, sort, 0, 10);
+
+        when(reviewRepository.findProductIdsWithMinRating(4)).thenReturn(Set.of("p1"));
+        when(productRepository.findByFilter(filter, Set.of("p1"), sort, 0, 10))
+                .thenReturn(new PageResult<>(List.of(product), 0, 10, 1, 1L));
+        when(userRepository.findAllByIds(Set.of("seller-1")))
+                .thenReturn(List.of(buildUser("seller-1", "Alice")));
+        when(reviewRepository.findStatsByProductIds(List.of("p1")))
+                .thenReturn(java.util.Map.of("p1", new ReviewStats(4.44D, 3)));
+
+        var result = service.listProducts(query);
+
+        assertThat(result.content()).hasSize(1);
+        assertThat(result.content().get(0).ratingAverage()).isEqualTo(4.4D);
+        assertThat(result.content().get(0).ratingCount()).isEqualTo(3);
+        verify(productRepository).findByFilter(filter, Set.of("p1"), sort, 0, 10);
     }
 
     @Test

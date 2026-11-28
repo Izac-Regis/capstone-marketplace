@@ -132,6 +132,9 @@ services:
       SPRING_DATA_MONGODB_URI: mongodb://${MONGO_APP_USER:-capstone_app}:${MONGO_APP_PASSWORD:-capstone_secret}@mongodb:27017/capstone_marketplace?authSource=capstone_marketplace&replicaSet=rs0
       SPRING_DATA_MONGODB_DATABASE: capstone_marketplace
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      ADMIN_NAME: ${ADMIN_NAME:-Administrador}
       JWT_SECRET: ${JWT_SECRET:-capstone-dev-secret-key-change-in-production-2024}
       JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-86400000}
       MINIO_ENDPOINT: http://minio:9000

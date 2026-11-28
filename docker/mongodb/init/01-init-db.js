@@ -55,11 +55,11 @@ db.createCollection("users", {
           bsonType: "array",
           items: {
             bsonType: "string",
-            enum: ["CONSUMER", "BUYER", "SELLER"],
+            enum: ["CONSUMER", "SELLER", "ADMIN"],
           },
           minItems: 1,
           uniqueItems: true,
-          description: "Papéis do usuário: BUYER e/ou SELLER",
+          description: "Papéis do usuário: CONSUMER, SELLER e/ou ADMIN",
         },
         profile: {
           bsonType: "object",
@@ -97,6 +97,63 @@ db.users.createIndex({ email: 1 }, { unique: true, name: "idx_users_email_unique
 db.users.createIndex({ roles: 1 }, { name: "idx_users_roles" });
 db.users.createIndex({ status: 1 }, { name: "idx_users_status" });
 print(">>> Coleção 'users' criada com índices.");
+
+// ─── 2.1. Coleção: seller_applications ──────────────────────────────
+print(">>> Criando coleção 'seller_applications'...");
+db.createCollection("seller_applications", {
+  validator: {
+    $jsonSchema: {
+      bsonType: "object",
+      required: ["userId", "storeName", "status", "createdAt", "updatedAt"],
+      properties: {
+        userId: {
+          bsonType: "string",
+          description: "ID do usuário solicitante",
+        },
+        storeName: {
+          bsonType: "string",
+          minLength: 2,
+          maxLength: 120,
+          description: "Nome da loja",
+        },
+        description: {
+          bsonType: ["string", "null"],
+          maxLength: 1000,
+          description: "Descrição da loja",
+        },
+        status: {
+          bsonType: "string",
+          enum: ["PENDING", "APPROVED", "REJECTED"],
+          description: "Situação da solicitação",
+        },
+        reviewedBy: {
+          bsonType: ["string", "null"],
+          description: "ID do administrador que revisou",
+        },
+        rejectionReason: {
+          bsonType: ["string", "null"],
+          maxLength: 500,
+          description: "Motivo da rejeição",
+        },
+        reviewedAt: {
+          bsonType: ["date", "null"],
+          description: "Data da revisão",
+        },
+        createdAt: { bsonType: "date" },
+        updatedAt: { bsonType: "date" },
+      },
+    },
+  },
+  validationLevel: "strict",
+  validationAction: "error",
+});
+db.seller_applications.createIndex({ userId: 1 }, { name: "idx_seller_applications_user" });
+db.seller_applications.createIndex(
+  { userId: 1, createdAt: -1 },
+  { name: "idx_seller_applications_user_date" }
+);
+db.seller_applications.createIndex({ status: 1 }, { name: "idx_seller_applications_status" });
+print(">>> Coleção 'seller_applications' criada com índices.");
 
 // ─── 3. Coleção: products ──────────────────────────────────────────
 print(">>> Criando coleção 'products'...");
@@ -489,6 +546,6 @@ print(">>> Coleção 'review_votes' criada com índices.");
 print("═══════════════════════════════════════════════════");
 print(">>> Inicialização do MongoDB concluída com sucesso!");
 print(">>> Banco: " + DB_NAME);
-print(">>> Coleções: users, products, favorites, carts, cart_items,");
-print(">>>           orders, order_items, payments, reviews, review_votes");
+print(">>> Coleções: users, seller_applications, products, favorites, carts,");
+print(">>>           cart_items, orders, order_items, payments, reviews, review_votes");
 print("═══════════════════════════════════════════════════");

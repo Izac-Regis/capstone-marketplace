@@ -199,35 +199,55 @@ Erros: `400`; `401`; `422`, se a senha não passar nos critérios de formataçã
 
 **Autenticação:** pública.
 
-Query params:
-- `search` (opcional): busca por nome; idealmente usar regex para melhorar a experiência de pesquisa.
-- `page` (padrão `0`), `size` (padrão `20`, máximo `100`).
-- `sort` (opcional; padrão `nome,asc`, campos permitidos definidos pelo backend).
-- `sellerId` (opcional, se a interface precisar filtrar por vendedor).
+Query params (JSON:API):
+- `filter[name]`: busca por nome (regex, case-insensitive).
+- `filter[category]` e `filter[sellerId]`: filtros exatos.
+- `filter[minPrice]` e `filter[maxPrice]`: intervalo de preço.
+- `filter[minRating]` (opcional, `1` a `5`): mantém produtos cuja média de avaliações seja maior ou igual à nota informada; produtos sem avaliação ficam de fora.
+- `sort`: `name`, `price` ou `createdAt`, com `-` para ordem decrescente; padrão `-createdAt`.
+- `page[number]` (padrão `1`) e `page[size]` (padrão `10`, máximo `100`).
 
 Por padrão, retorna produtos ativos e com estoque maior que zero, conforme o contrato inicial. Essa escolha significa que produtos sem estoque não aparecem na listagem; a equipe pode mudar para exibir produtos indisponíveis, desde que atualize o contrato.
 
 **`200 OK`**
 ```json
 {
-  "content": [
+  "data": [
     {
+      "type": "products",
       "id": "651f8a2b3c1d4e5f6a7b0001",
-      "name": "Teclado Mecânico RGB",
-      "description": "Switch Blue, ABNT2",
-      "price": 250.00,
-      "stock": 15,
-      "isActive": true,
-      "seller": {
-        "id": "651f8a2b3c1d4e5f6a7b8c9d",
-        "name": "João Silva"
-      }
+      "attributes": {
+        "name": "Teclado Mecânico RGB",
+        "description": "Switch Blue, ABNT2",
+        "price": 250.00,
+        "stock": 15,
+        "category": "Eletrônicos",
+        "images": ["http://localhost:9000/marketplace-images/products/651f8a2b3c1d4e5f6a7b0001/teclado.png"],
+        "createdAt": "2026-10-21T14:05:00Z",
+        "ratingAverage": 4.3,
+        "ratingCount": 7
+      },
+      "relationships": {
+        "seller": {
+          "data": { "type": "users", "id": "651f8a2b3c1d4e5f6a7b8c9d" }
+        }
+      },
+      "links": { "self": "/api/v1/products/651f8a2b3c1d4e5f6a7b0001" }
     }
   ],
-  "currentPage": 0,
-  "pageSize": 20,
-  "totalPages": 1,
-  "totalElements": 1
+  "meta": {
+    "totalItems": 1,
+    "totalPages": 1,
+    "currentPage": 1,
+    "pageSize": 10
+  },
+  "links": {
+    "self": "/api/v1/products?page[number]=1&page[size]=10",
+    "first": "/api/v1/products?page[number]=1&page[size]=10",
+    "prev": null,
+    "next": null,
+    "last": "/api/v1/products?page[number]=1&page[size]=10"
+  }
 }
 ```
 
@@ -235,7 +255,7 @@ Por padrão, retorna produtos ativos e com estoque maior que zero, conforme o co
 
 **Autenticação:** pública.
 
-Retorna os detalhes do produto, incluindo `id`, `nome`, `descricao`, `preco`, `estoque`, `ativo` e resumo do vendedor. Produtos inativos não são exibidos ao público; a resposta para um produto inexistente ou inativo é `404 PRODUTO_NAO_ENCONTRADO`. A decisão de permitir detalhes de produtos sem estoque deve acompanhar a política de listagem.
+Retorna os detalhes do produto, incluindo `id`, `name`, `description`, `price`, `stock`, `isActive`, `images`, `category`, `createdAt`, `ratingAverage`, `ratingCount` e resumo do vendedor. `ratingAverage` é `null` quando ainda não há avaliações; o frontend exibe zero estrelas nesse caso. Produtos inativos não são exibidos ao público; a resposta para um produto inexistente ou inativo é `404 PRODUTO_NAO_ENCONTRADO`. A decisão de permitir detalhes de produtos sem estoque deve acompanhar a política de listagem.
 
 **`200 OK`**
 ```json
@@ -246,6 +266,13 @@ Retorna os detalhes do produto, incluindo `id`, `nome`, `descricao`, `preco`, `e
   "price": 250.00,
   "stock": 15,
   "isActive": true,
+  "images": [
+    "http://localhost:9000/marketplace-images/products/651f8a2b3c1d4e5f6a7b0001/teclado.png"
+  ],
+  "category": "Eletrônicos",
+  "createdAt": "2026-10-21T14:05:00Z",
+  "ratingAverage": 4.3,
+  "ratingCount": 7,
   "seller": {
     "id": "651f8a2b3c1d4e5f6a7b8c9d",
     "name": "João Silva"
@@ -253,9 +280,11 @@ Retorna os detalhes do produto, incluindo `id`, `nome`, `descricao`, `preco`, `e
 }
 ```
 
+O preço exibido é sempre `price`; o frontend não deve calcular ou exibir um preço original fictício.
+
 ### 3.3 `POST /api/v1/products` — Cadastrar produto
 
-**Autenticação:** obrigatória; papel `VENDEDOR`.
+**Autenticação:** obrigatória; papel `SELLER`.
 
 **Request**
 ```json
@@ -267,7 +296,7 @@ Retorna os detalhes do produto, incluindo `id`, `nome`, `descricao`, `preco`, `e
 }
 ```
 
-Regras: nome obrigatório; descrição conforme limite definido; preço maior que zero; estoque inteiro não negativo. O vendedor é derivado do token.
+Regras: nome obrigatório; descrição conforme limite definido; preço maior que zero; estoque inteiro não negativo. O vendedor é derivado do token. `category` enviado pelo cliente é ignorado neste contrato e as imagens **não** são enviadas aqui — use `POST /api/v1/products/{produtoId}/images` após o cadastro (seção 3.7).
 
 **`201 Created`**
 ```json
@@ -339,6 +368,54 @@ Erros: `400`; `401`; `404`; `403 SELLER_ROLE_REQUIRED`.
 ### 3.6 Inativação
 
 A inativação é realizada por `PATCH /products/{productId}` com `ativo: false`. Não excluir fisicamente produtos associados a pedidos. Produtos inativos não podem ser adicionados ao carrinho nem comprados.
+
+### 3.7 `POST /api/v1/products/{produtoId}/images` — Enviar imagens do produto
+
+**Autenticação:** obrigatória; papel `SELLER`; titularidade verificada.
+
+**Request** (`multipart/form-data`)
+
+```text
+files=@frente.png;type=image/png
+files=@costas.jpg;type=image/jpeg
+```
+
+Regras: campo `files` repetido para cada arquivo; JPEG, PNG ou WebP; até 5 MB por arquivo; no máximo 10 imagens por produto. A primeira imagem enviada vira a capa do anúncio. O frontend envia o `FormData` diretamente para `/api/proxy/...` — o proxy repassa os bytes e injeta o JWT do cookie httpOnly.
+
+**`201 Created`**
+```json
+{
+  "productId": "651f8a2b3c1d4e5f6a7b0001",
+  "images": [
+    "https://storage.minio.local/products/651f8a2b3c1d4e5f6a7b0001/frente.png",
+    "https://storage.minio.local/products/651f8a2b3c1d4e5f6a7b0001/costas.jpg"
+  ]
+}
+```
+
+Erros: `400 EMPTY_IMAGE_LIST`; `400 EMPTY_IMAGE_FILE`; `400 IMAGE_TOO_LARGE`; `400 INVALID_IMAGE_TYPE`; `400 MAX_PRODUCT_IMAGES_EXCEEDED`; `401`; `403 SELLER_ROLE_REQUIRED`; `404 PRODUCT_NOT_FOUND`.
+
+> Se o cadastro suceder e o upload falhar, o produto permanece criado sem imagens. A tela de cadastro oferece "Tentar enviar imagens novamente" com os mesmos arquivos, sem exigir um novo preenchimento.
+
+### 3.8 `DELETE /api/v1/products/{produtoId}/images` — Remover imagem do produto
+
+**Autenticação:** obrigatória; papel `SELLER`; titularidade verificada.
+
+**Query:** `url=<URL exata da imagem>` (a mesma devolvida pelo detalhe do produto).
+
+A resposta traz a lista atualizada de imagens, após a remoção do objeto do storage. O modal de edição do vendedor usa este endpoint para remover fotos e atualiza a galeria com a lista devolvida.
+
+**`200 OK`**
+```json
+{
+  "productId": "651f8a2b3c1d4e5f6a7b0001",
+  "images": [
+    "https://storage.minio.local/products/651f8a2b3c1d4e5f6a7b0001/frente.png"
+  ]
+}
+```
+
+Erros: `400` quando `url` não é informada; `404 PRODUCT_IMAGE_NOT_FOUND`; `401`; `403 SELLER_ROLE_REQUIRED`; `404 PRODUCT_NOT_FOUND`.
 
 ---
 
@@ -659,6 +736,8 @@ Não retornar itens de outros vendedores nem o total global do pedido se isso n�
 
 ## 7. Avaliações
 
+Resumo por produto: `ratingAverage` (`0`-`5`, uma casa decimal; `null` quando não há avaliações) e `ratingCount` (inteiro) estão presentes no detalhe e nos `attributes` da listagem. O frontend renderiza estrelas com preenchimento parcial proporcional à média; `filter[minRating]` filtra pela média calculada, não por avaliações individuais.
+
 ### 7.1 `GET /api/v1/products/{productId}/reviews` — Listar avaliações
 
 **Autenticação:** pública.
@@ -689,7 +768,7 @@ Query params: `page`, `size`, `sort`; padrão `createdAt,desc`.
 }
 ```
 
-O plano exige comentários após compra confirmada, mas não especifica nota numérica ou seus limites. O campo `nota` é uma proposta e deve ser confirmado; se o escopo for apenas comentário textual, removê-lo.
+Nota obrigatória: inteiro de `1` a `5`, enviada como `nota` e devolvida como `rate` (compatibilidade com `rating`/`stars`). A média exibida no produto é calculada sobre todas as avaliações, arredondada para uma casa decimal; o card mostra a contagem de avaliações.
 
 ### 7.2 `POST /api/v1/products/{productId}/reviews` — Publicar avaliação
 

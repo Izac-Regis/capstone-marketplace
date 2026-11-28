@@ -14,6 +14,8 @@ public record ProductDetailResult(
         List<String> images,
         String category,
         Instant createdAt,
-        SellerSummary seller
+        SellerSummary seller,
+        Double ratingAverage,
+        Integer ratingCount
 ) {
 }

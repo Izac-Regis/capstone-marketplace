@@ -6,9 +6,12 @@ import com.capstone.marketplace.presentation.dto.product.ProductDetailResponse;
 import com.capstone.marketplace.presentation.dto.product.ProductUpdateRequest;
 import com.capstone.marketplace.presentation.dto.review.ReviewCreateRequest;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -17,17 +20,26 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RecordJsonTest {
 
-    private final ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+    private final ObjectMapper mapper = new ObjectMapper()
+            .findAndRegisterModules()
+            .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
 
     @Test
     void serializesIsActiveAsIsActive() throws Exception {
         ProductDetailResponse response = new ProductDetailResponse(
-                "1", "Produto", "Descrição", BigDecimal.ONE, 1, true, null
+                "1", "Produto", "Descrição", BigDecimal.ONE, 1, true,
+                List.of(), "Categoria", Instant.parse("2026-01-01T00:00:00Z"), null,
+                4.3D, 7
         );
 
         String json = mapper.writeValueAsString(response);
 
         assertTrue(json.contains("\"isActive\":true"), json);
+        assertTrue(json.contains("\"images\":[]"), json);
+        assertTrue(json.contains("\"category\":\"Categoria\""), json);
+        assertTrue(json.contains("\"createdAt\":\"2026-01-01T00:00:00Z\""), json);
+        assertTrue(json.contains("\"ratingAverage\":4.3"), json);
+        assertTrue(json.contains("\"ratingCount\":7"), json);
     }
 
     @Test

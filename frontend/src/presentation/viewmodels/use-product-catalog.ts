@@ -10,6 +10,7 @@ export interface UseProductCatalogParams {
   category?: string | null;
   minPrice?: number | null;
   maxPrice?: number | null;
+  minRating?: number | null;
   sort?: string;
   page?: number;
   pageSize?: number;
@@ -20,6 +21,7 @@ export function useProductCatalog({
   category,
   minPrice,
   maxPrice,
+  minRating,
   sort,
   page = 1,
   pageSize = 12,
@@ -32,6 +34,7 @@ export function useProductCatalog({
         category: category?.trim() || undefined,
         minPrice: minPrice ?? undefined,
         maxPrice: maxPrice ?? undefined,
+        minRating: minRating ?? undefined,
         sort: sort || undefined,
         page,
         size: pageSize,
@@ -43,6 +46,7 @@ export function useProductCatalog({
         category: category?.trim() || undefined,
         minPrice: minPrice ?? undefined,
         maxPrice: maxPrice ?? undefined,
+        minRating: minRating ?? undefined,
         sort: sort || undefined,
         page,
         size: pageSize,

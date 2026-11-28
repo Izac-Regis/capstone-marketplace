@@ -4,11 +4,13 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useProfile } from "@/presentation/viewmodels/use-profile";
+import { useSellerApplicationStatus } from "@/presentation/viewmodels/use-seller-application-status";
 import { ProfileHeader } from "./components/profile-header";
 import { AccountActionCard } from "./components/account-action-card";
 import { EditProfileModal } from "./components/edit-profile-modal";
 import { EditPasswordModal } from "./components/edit-password-modal";
 import { AccountInfoModal } from "./components/account-info-modal";
+import { BecomeSellerModal } from "./components/become-seller-modal";
 import type {
   UpdatePasswordFormValues,
   UpdateProfileFormValues,
@@ -35,8 +37,18 @@ export function AccountHubView() {
     resetPasswordState,
   } = useProfile();
 
+  const {
+    application,
+    isLoading: isApplicationLoading,
+    error: applicationError,
+    refetch: refetchApplication,
+  } = useSellerApplicationStatus(
+    isAuthenticated && Boolean(user) && user?.role !== "SELLER",
+  );
+
   const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
   const [isEditPasswordOpen, setIsEditPasswordOpen] = useState(false);
+  const [isBecomeSellerOpen, setIsBecomeSellerOpen] = useState(false);
   const [infoModal, setInfoModal] = useState<{
     isOpen: boolean;
     title: string;
@@ -110,6 +122,20 @@ export function AccountHubView() {
 
   const openInfo = (title: string, description: string) => {
     setInfoModal({ isOpen: true, title, description });
+  };
+
+  const handleBecomeSellerSuccess = (storeName: string, isApproved: boolean) => {
+    setIsBecomeSellerOpen(false);
+    if (isApproved) {
+      setSuccessNotice(
+        `Parabéns! Sua loja "${storeName}" foi criada com sucesso. Agora você pode cadastrar seus produtos.`,
+      );
+      router.push("/seller/products");
+    } else {
+      setSuccessNotice(
+        `Solicitação enviada! Sua loja "${storeName}" está em análise. Acompanhe sua solicitação aqui; a aprovação pode levar algum tempo.`,
+      );
+    }
   };
 
   return (
@@ -226,8 +252,11 @@ export function AccountHubView() {
         ) : (
           <button
             type="button"
-            onClick={() => openInfo("Vender no NordeShopping", "Crie sua loja e publique produtos para milhares de consumidores.")}
-            className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 sm:p-4 shadow-xs text-left transition hover:border-brand-500 hover:shadow-sm"
+            onClick={() => {
+              if (application?.status !== "PENDING") setIsBecomeSellerOpen(true);
+            }}
+            disabled={application?.status === "PENDING"}
+            className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 sm:p-4 shadow-xs text-left transition hover:border-emerald-500 hover:shadow-sm disabled:cursor-not-allowed disabled:opacity-70"
           >
             <div className="shrink-0 rounded-lg bg-emerald-50 p-2 text-emerald-600">
               <svg className="size-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
@@ -236,11 +265,105 @@ export function AccountHubView() {
             </div>
             <div className="min-w-0">
               <div className="text-xs text-slate-500">Oportunidade</div>
-              <div className="text-sm font-semibold text-slate-900 truncate">Quero Vender</div>
+              <div className="text-sm font-semibold text-slate-900 truncate">
+                {application?.status === "PENDING" ? "Em análise" : "Quero Vender"}
+              </div>
             </div>
           </button>
         )}
       </div>
+
+      {user.role !== "SELLER" ? (
+        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+          <div className="mb-4 flex items-start justify-between gap-4">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">Minha solicitação de vendedor</h2>
+              <p className="text-xs text-slate-500">
+                Acompanhe a análise da sua loja sem precisar sair da conta.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void refetchApplication()}
+              className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-brand-500 hover:text-brand-700"
+            >
+              Atualizar
+            </button>
+          </div>
+
+          {isApplicationLoading ? (
+            <p className="text-sm text-slate-500">Carregando sua solicitação…</p>
+          ) : applicationError ? (
+            <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+              {applicationError}
+            </div>
+          ) : application ? (
+            <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-xs text-slate-500">Loja solicitada</p>
+                  <p className="truncate text-sm font-semibold text-slate-900">
+                    {application.storeName}
+                  </p>
+                </div>
+                <span
+                  className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                    application.status === "PENDING"
+                      ? "bg-amber-50 text-amber-700"
+                      : application.status === "APPROVED"
+                        ? "bg-emerald-50 text-emerald-700"
+                        : "bg-red-50 text-red-700"
+                  }`}
+                >
+                  {application.status === "PENDING"
+                    ? "Em análise"
+                    : application.status === "APPROVED"
+                      ? "Aprovada"
+                      : "Rejeitada"}
+                </span>
+              </div>
+              <p className="text-xs text-slate-500">
+                Enviada em {new Date(application.createdAt).toLocaleDateString("pt-BR")}
+              </p>
+              {application.status === "PENDING" ? (
+                <p className="text-sm text-slate-600">
+                  Sua solicitação está na fila de análise. Volte aqui para ver o resultado; não é
+                  necessário enviar outra.
+                </p>
+              ) : null}
+              {application.status === "REJECTED" ? (
+                <div className="space-y-3">
+                  <p className="text-sm text-slate-600">
+                    {application.rejectionReason
+                      ? `Motivo: ${application.rejectionReason}`
+                      : "Sua solicitação foi rejeitada. Você pode enviar uma nova."}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setIsBecomeSellerOpen(true)}
+                    className="inline-flex h-9 items-center justify-center rounded-lg bg-brand-600 px-4 text-xs font-semibold text-white transition hover:bg-brand-700"
+                  >
+                    Quero vender novamente
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4">
+              <p className="text-sm text-slate-600">
+                Você ainda não enviou uma solicitação para abrir sua loja.
+              </p>
+              <button
+                type="button"
+                onClick={() => setIsBecomeSellerOpen(true)}
+                className="inline-flex h-9 items-center justify-center rounded-lg bg-brand-600 px-4 text-xs font-semibold text-white transition hover:bg-brand-700"
+              >
+                Quero Vender
+              </button>
+            </div>
+          )}
+        </section>
+      ) : null}
 
       <section>
         <div className="mb-4">
@@ -375,6 +498,12 @@ export function AccountHubView() {
         onClose={() => setInfoModal((prev) => ({ ...prev, isOpen: false }))}
         title={infoModal.title}
         description={infoModal.description}
+      />
+
+      <BecomeSellerModal
+        isOpen={isBecomeSellerOpen}
+        onClose={() => setIsBecomeSellerOpen(false)}
+        onSuccess={handleBecomeSellerSuccess}
       />
     </div>
   );

@@ -58,7 +58,10 @@ public class ReviewController {
     }
 
     @PutMapping("/reviews/{reviewId}/relevance")
-    @Operation(summary = "Marcar avaliação como relevante", description = "Idempotente: incrementa contador de relevância apenas na primeira chamada por usuário")
+    @Operation(
+            summary = "Marcar avaliação como relevante",
+            description = "Idempotente: incrementa contador de relevância apenas na primeira chamada por usuário"
+    )
     public ResponseEntity<Void> addRelevance(
             @PathVariable String reviewId,
             @AuthenticationPrincipal UserPrincipal principal) {

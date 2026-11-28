@@ -12,6 +12,8 @@ public interface SellerApplicationRepository {
 
     boolean existsByUserIdAndStatus(String userId, SellerApplication.Status status);
 
+    Optional<SellerApplication> findFirstByUserIdOrderByCreatedAtDesc(String userId);
+
     /**
      * Lista as solicitações, opcionalmente filtradas por status ({@code null} = todas).
      */

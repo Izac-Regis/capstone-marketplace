@@ -175,6 +175,9 @@ O Docker Compose lê as variáveis do arquivo `.env`:
 | `MONGO_APP_USER` | `capstone_app` | Usuário da aplicação |
 | `MONGO_APP_PASSWORD` | `capstone_secret` | Senha do usuário da aplicação |
 | `SPRING_PROFILES_ACTIVE` | `dev` | Perfil ativo do Spring Boot |
+| `ADMIN_EMAIL` | vazio | E-mail da conta ADMIN criada na inicialização (dev) |
+| `ADMIN_PASSWORD` | vazio | Senha da conta ADMIN — mínimo de 8 caracteres (dev) |
+| `ADMIN_NAME` | `Administrador` | Nome exibido da conta ADMIN |
 | `JWT_SECRET` | valor de desenvolvimento | Segredo para assinatura dos tokens JWT |
 | `JWT_EXPIRATION_MS` | `86400000` | Expiração do token em milissegundos (24h) |
 | `NEXT_PUBLIC_API_URL` | `http://localhost:8080/api` | URL pública da API para o frontend |
@@ -301,11 +304,22 @@ GET /api/v1/products?sort=-createdAt,name
 | `PUT` | `/v1/reviews/{reviewId}/relevance` | Autenticado |
 | `DELETE` | `/v1/reviews/{reviewId}/relevance` | Autenticado |
 
+### Solicitações de vendedor
+
+| Método | Rota | Acesso |
+| --- | --- | --- |
+| `POST` | `/v1/seller-applications` | Autenticado |
+| `GET` | `/v1/admin/seller-applications` | `ADMIN` |
+| `PATCH` | `/v1/admin/seller-applications/{applicationId}/approve` | `ADMIN` |
+| `PATCH` | `/v1/admin/seller-applications/{applicationId}/reject` | `ADMIN` |
+
+A solicitação é criada como `PENDING` e só concede `SELLER` após aprovação. A conta ADMIN é criada na subida do backend quando `ADMIN_EMAIL`/`ADMIN_PASSWORD` estão definidos — não promova usuários pela API pública. O painel administrativo fica em `/admin/seller-applications` (acesso por URL direta) e usa o proxy `/api/proxy`, que injeta o JWT do cookie. Contratos e códigos de erro em `docs/API_CONTRACTS.md`.
+
 ## Banco de dados
 
 - MongoDB 7.0 em replica set `rs0`, necessário para transações multi-documento.
 - O script `docker/mongodb/init/01-init-db.js` cria o usuário da aplicação, as coleções, os validadores JSON Schema e os índices.
-- Coleções: `users`, `products`, `favorites`, `carts`, `cart_items`, `orders`, `order_items`, `payments`, `reviews` e `review_votes`.
+- Coleções: `users`, `seller_applications`, `products`, `favorites`, `carts`, `cart_items`, `orders`, `order_items`, `payments`, `reviews` e `review_votes`.
 - Os dados ficam no volume Docker `mongodb_data`.
 
 ## Estrutura do repositório
@@ -335,3 +349,21 @@ GET /api/v1/products?sort=-createdAt,name
 - Regras de negócio dos services pendentes de implementação.
 - Frontend com estrutura base em Clean Architecture + MVVM (contratos, adapters HTTP, BFF de autenticação com cookie `httpOnly`, providers e rotas reservadas).
 - Telas, ViewModels e regras de UI do frontend pendentes de implementação.
+
+## Melhorias futuras
+
+Itens fora do escopo atual do fluxo de aprovação de vendedor, registrados para evolução posterior:
+
+1. **Notificações/polling:** sinalizar ao solicitante quando a decisão for tomada (o card da conta tem atualização manual).
+2. **Moderação de avaliações:** campo `status` (`VISIBLE`/`HIDDEN`/`REMOVED`) e auditoria (`moderatedBy`, `moderatedAt`) em `Review`, filtro em `ReviewService.listReviews`, ajuste no validador de `reviews` (`01-init-db.js`) e endpoints admin. Começar por ocultar/restaurar; denúncia de usuários depois.
+3. **Verificação de anúncios:** status de revisão em `Product`, gate nas consultas públicas (`ProductService`), painel admin e backfill dos produtos existentes para não quebrar carrinho, checkout e favoritos.
+4. **Papel `MODERATOR`:** separar "aprovar contas" de "moderar conteúdo" com `hasAnyRole(ADMIN, MODERATOR)`, seed próprio e matriz de permissões — somente se o produto passar a exigir segregação.
+5. **Integridade concorrente:** índice único parcial para uma solicitação `PENDING` por `userId`, após deduplicar dados existentes.
+6. **Limpeza de vocabulário:** remover `BUYER` do validador e alinhar `CONSUMER`/`SELLER`/`ADMIN` em contratos, Postman e documentação (`docs/API_CONTRACTS.md`, `frontend/docs/CONTRATOS_API.md`).
+7. **Atualização da coleção Postman:** regenerar via `frontend/docs/api/scripts/generate-collections.mjs` incluindo os endpoints admin e `GET /seller-applications/me`.
+8. **Auditoria central:** coleção de eventos de decisão (quem aprovou/rejeitou, quando e motivo) para relatórios, em vez de campos esparsos na solicitação.
+9. **Alternativas de aprovação:** aprovação imediata, código de convite, verificação por e-mail/telefone, autoaprovação com restrições ou SLA — reavaliar se o fluxo humano se tornar gargalo.
+10. **Documentação geral desatualizada:** o README raiz ainda afirma que os services são stubs (seção "Estado atual da implementação"); corrigir em commit separado.
+
+Já implementado: `GET /v1/seller-applications/me` com status, motivo de rejeição e datas, exibido em um card na conta do solicitante.
+11. **Tela admin de categorias:** reutilizar o padrão do painel de solicitações para expor `POST /v1/admin/categories`.

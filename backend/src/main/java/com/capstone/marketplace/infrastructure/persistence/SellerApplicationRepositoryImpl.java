@@ -32,6 +32,11 @@ public class SellerApplicationRepositoryImpl implements SellerApplicationReposit
     }
 
     @Override
+    public Optional<SellerApplication> findFirstByUserIdOrderByCreatedAtDesc(String userId) {
+        return repository.findFirstByUserIdOrderByCreatedAtDesc(userId).map(mapper::toDomain);
+    }
+
+    @Override
     public PageResult<SellerApplication> findByStatus(SellerApplication.Status status, PageQuery pageQuery) {
         PageRequest pageRequest = PaginationSupport.toPageRequest(pageQuery);
         Page<SellerApplicationDocument> page = status == null

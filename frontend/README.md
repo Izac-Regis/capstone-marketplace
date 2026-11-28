@@ -106,7 +106,8 @@ frontend/
 │   │   ├── cart/ favorites/ orders/  # rotas protegidas (placeholders)
 │   │   ├── account/ login/ register/ # placeholders
 │   │   ├── products/[productId]/     # placeholder
-│   │   ├── seller/products/          # placeholder (SELLER)
+│   │   ├── seller/products/          # listagem, busca, edição e pausa/reativação (SELLER)
+│   │   │   └── new/                  # cadastro com upload de imagens (SELLER)
 │   │   ├── layout.tsx                # shell (header + providers)
 │   │   ├── page.tsx                  # home/placeholder
 │   │   ├── error.tsx not-found.tsx
@@ -415,6 +416,7 @@ Para a Atividade #2, foi implementada a **Alternativa 1 (Filtragem por categoria
   - `FilterBar`: barra de ordenação (`Sort By: Popularity, Menor Preço, Maior Preço, Nome`) e gatilho do modal de filtros.
   - `FilterModal`: modal popup correspondente à tela 14 do Figma, com pills de marca/categoria, inputs Min/Max de `Price (USD)`, curva SVG de densidade e slider duplo.
   - `ProductCard`: cards de produtos com badge "Featured", preço formatado e fallback visual.
+  - `ProductImageCarousel`: galeria compartilhada; no detalhe oferece setas, indicadores e contador, e no card avança as fotos automaticamente durante o hover, voltando à capa ao sair.
 
 ### 12.2. Feedbacks da Interface
 
