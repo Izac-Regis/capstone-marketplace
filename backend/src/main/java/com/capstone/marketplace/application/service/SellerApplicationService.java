@@ -71,6 +71,13 @@ public class SellerApplicationService {
         return toResult(applicationRepository.save(application), user.getName());
     }
 
+    public SellerApplicationResult findMyApplication(String userId) {
+        User user = findUser(userId);
+        return applicationRepository.findFirstByUserIdOrderByCreatedAtDesc(userId)
+                .map(application -> toResult(application, user.getName()))
+                .orElse(null);
+    }
+
     /**
      * Lista as solicitações (uso exclusivo do administrador).
      */

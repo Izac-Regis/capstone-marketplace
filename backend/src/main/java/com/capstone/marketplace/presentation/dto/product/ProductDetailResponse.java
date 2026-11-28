@@ -1,6 +1,8 @@
 package com.capstone.marketplace.presentation.dto.product;
 
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
 
 public record ProductDetailResponse(
         String id,
@@ -9,6 +11,11 @@ public record ProductDetailResponse(
         BigDecimal price,
         Integer stock,
         Boolean isActive,
-        ProductSellerSummary seller
+        List<String> images,
+        String category,
+        Instant createdAt,
+        ProductSellerSummary seller,
+        Double ratingAverage,
+        Integer ratingCount
 ) {
 }

@@ -9,6 +9,7 @@ import com.capstone.marketplace.domain.model.Product;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public interface ProductRepository {
 
@@ -19,6 +20,9 @@ public interface ProductRepository {
     PageResult<Product> findBySellerId(String sellerId, PageQuery pageQuery);
 
     PageResult<Product> findByFilter(ProductFilter filter, List<SortCriteria> sort, int page, int size);
+
+    PageResult<Product> findByFilter(ProductFilter filter, Set<String> productIds,
+                                     List<SortCriteria> sort, int page, int size);
 
     Product save(Product product);
 

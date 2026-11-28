@@ -3,6 +3,7 @@ import type {
   CreateProductInput,
   PatchProductInput,
   Product,
+  ProductImagesResult,
   ProductListQuery,
   ProductSummary,
   UpdateProductInput,
@@ -21,6 +22,8 @@ interface JsonApiProductResource {
     category?: string;
     images?: string[];
     createdAt?: string;
+    ratingAverage?: number | null;
+    ratingCount?: number | null;
   };
   relationships?: {
     seller?: {
@@ -54,6 +57,8 @@ interface ProductDetailApiResponse {
   images?: string[];
   createdAt?: string;
   seller?: { id: string; name: string } | null;
+  ratingAverage?: number | null;
+  ratingCount?: number | null;
 }
 
 export class HttpProductRepository implements ProductRepository {
@@ -77,6 +82,9 @@ export class HttpProductRepository implements ProductRepository {
     }
     if (query.maxPrice !== undefined && query.maxPrice !== null) {
       queryParams["filter[maxPrice]"] = query.maxPrice;
+    }
+    if (query.minRating !== undefined && query.minRating !== null) {
+      queryParams["filter[minRating]"] = query.minRating;
     }
     if (query.sort && query.sort.trim()) {
       queryParams["sort"] = query.sort.trim();
@@ -104,6 +112,8 @@ export class HttpProductRepository implements ProductRepository {
         category: item.attributes.category,
         images: item.attributes.images ?? [],
         createdAt: item.attributes.createdAt,
+        ratingAverage: item.attributes.ratingAverage ?? null,
+        ratingCount: item.attributes.ratingCount ?? 0,
         seller: {
           id: item.relationships?.seller?.data?.id ?? "",
           name: "",
@@ -138,6 +148,8 @@ export class HttpProductRepository implements ProductRepository {
       category: response.category,
       images: response.images ?? [],
       createdAt: response.createdAt,
+      ratingAverage: response.ratingAverage ?? null,
+      ratingCount: response.ratingCount ?? 0,
       seller: response.seller
         ? { id: response.seller.id ?? "", name: response.seller.name ?? "" }
         : undefined,
@@ -158,5 +170,28 @@ export class HttpProductRepository implements ProductRepository {
     return this.http.patch<ProductSummary>(`/v1/products/${encodeURIComponent(productId)}`, {
       body: input,
     });
+  }
+
+  uploadImages(productId: string, files: File[]): Promise<ProductImagesResult> {
+    const formData = new FormData();
+    for (const file of files) {
+      formData.append("files", file, file.name);
+    }
+
+    return this.http.post<ProductImagesResult>(
+      `/v1/products/${encodeURIComponent(productId)}/images`,
+      {
+        body: formData,
+        // Upload pode enviar até 10 arquivos de 5 MB; o timeout padrão (15 s) é curto.
+        timeoutMs: 60_000,
+      },
+    );
+  }
+
+  deleteImage(productId: string, imageUrl: string): Promise<ProductImagesResult> {
+    return this.http.delete<ProductImagesResult>(
+      `/v1/products/${encodeURIComponent(productId)}/images`,
+      { query: { url: imageUrl } },
+    );
   }
 }

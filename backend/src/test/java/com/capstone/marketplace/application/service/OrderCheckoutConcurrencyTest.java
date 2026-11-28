@@ -30,6 +30,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
@@ -172,6 +173,12 @@ class OrderCheckoutConcurrencyTest {
 
         @Override
         public PageResult<Product> findByFilter(ProductFilter filter, List<SortCriteria> sort, int page, int size) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public PageResult<Product> findByFilter(ProductFilter filter, Set<String> productIds,
+                                                List<SortCriteria> sort, int page, int size) {
             throw new UnsupportedOperationException();
         }
 

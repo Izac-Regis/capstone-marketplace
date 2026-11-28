@@ -7,6 +7,7 @@ export interface FilterState {
   category: string | null;
   minPrice: number | null;
   maxPrice: number | null;
+  minRating: number | null;
   sort: string;
   page: number;
   pageSize: number;
@@ -20,6 +21,7 @@ export function useProductFilters() {
   const [category, setCategoryState] = useState<string | null>(null);
   const [minPrice, setMinPriceState] = useState<number | null>(null);
   const [maxPrice, setMaxPriceState] = useState<number | null>(null);
+  const [minRating, setMinRatingState] = useState<number | null>(null);
   const [sort, setSortState] = useState<string>(DEFAULT_SORT);
   const [page, setPageState] = useState<number>(1);
   const [isFilterModalOpen, setIsFilterModalOpen] = useState<boolean>(false);
@@ -40,6 +42,11 @@ export function useProductFilters() {
     setPageState(1);
   }, []);
 
+  const setMinRating = useCallback((rating: number | null) => {
+    setMinRatingState(rating);
+    setPageState(1);
+  }, []);
+
   const setSort = useCallback((newSort: string) => {
     setSortState(newSort);
     setPageState(1);
@@ -54,6 +61,7 @@ export function useProductFilters() {
     setCategoryState(null);
     setMinPriceState(null);
     setMaxPriceState(null);
+    setMinRatingState(null);
     setSortState(DEFAULT_SORT);
     setPageState(1);
   }, []);
@@ -70,6 +78,7 @@ export function useProductFilters() {
       category !== null ||
       minPrice !== null ||
       maxPrice !== null ||
+      minRating !== null ||
       sort !== DEFAULT_SORT,
   );
 
@@ -78,6 +87,7 @@ export function useProductFilters() {
     category,
     minPrice,
     maxPrice,
+    minRating,
     sort,
     page,
     pageSize: DEFAULT_PAGE_SIZE,
@@ -86,6 +96,7 @@ export function useProductFilters() {
     setSearch,
     setCategory,
     setPriceRange,
+    setMinRating,
     setSort,
     setPage,
     resetFilters,

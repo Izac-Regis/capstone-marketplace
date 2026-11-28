@@ -35,7 +35,14 @@ public class DevDataSeeder implements ApplicationRunner {
 
     private static final String SELLER_EMAIL = "seller@marketplace.dev";
     private static final String BUYER_EMAIL = "buyer@marketplace.dev";
+    private static final String ADMIN_EMAIL = "admin@marketplace.dev";
     private static final String DEFAULT_PASSWORD = "Senha@123";
+    private static final String PRODUCT_PLACEHOLDER =
+            "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='400'%3E"
+                    + "%3Crect width='600' height='400' fill='%23f1f5f9'/%3E"
+                    + "%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' "
+                    + "font-family='sans-serif' font-size='28' fill='%2394a3b8'%3EProduto%3C/text%3E"
+                    + "%3C/svg%3E";
 
     private final UserRepository userRepository;
     private final CategoryRepository categoryRepository;
@@ -55,6 +62,8 @@ public class DevDataSeeder implements ApplicationRunner {
                 .orElseGet(this::createSeller);
         userRepository.findByEmailIgnoreCase(BUYER_EMAIL)
                 .orElseGet(this::createBuyer);
+        userRepository.findByEmailIgnoreCase(ADMIN_EMAIL)
+                .orElseGet(this::createAdmin);
         return seller;
     }
 
@@ -90,6 +99,22 @@ public class DevDataSeeder implements ApplicationRunner {
                 .build();
         User saved = userRepository.save(buyer);
         log.info("Seed: usuário comprador criado ({})", BUYER_EMAIL);
+        return saved;
+    }
+
+    private User createAdmin() {
+        Instant now = Instant.now();
+        User admin = User.builder()
+                .name("Administrador")
+                .email(ADMIN_EMAIL)
+                .passwordHash(passwordHasher.hash(DEFAULT_PASSWORD))
+                .roles(List.of(User.Role.ADMIN))
+                .status(User.UserStatus.ACTIVE)
+                .createdAt(now)
+                .updatedAt(now)
+                .build();
+        User saved = userRepository.save(admin);
+        log.info("Seed: usuário administrador criado ({})", ADMIN_EMAIL);
         return saved;
     }
 
@@ -129,7 +154,7 @@ public class DevDataSeeder implements ApplicationRunner {
             return;
         }
 
-        ProductFilter sellerFilter = new ProductFilter(null, null, seller.getId(), null, null);
+        ProductFilter sellerFilter = new ProductFilter(null, null, seller.getId(), null, null, null);
         if (productRepository.findByFilter(sellerFilter, List.of(), 0, 1).totalElements() > 0) {
             log.info("Seed: produtos do vendedor já existentes, pulando criação.");
             return;
@@ -190,16 +215,12 @@ public class DevDataSeeder implements ApplicationRunner {
                 .description(description)
                 .price(price)
                 .stock(stock)
-                .images(List.of("https://placehold.co/600x400?text=" + encode(name)))
+                .images(List.of(PRODUCT_PLACEHOLDER))
                 .category(category)
                 .status(Product.ProductStatus.ACTIVE)
                 .createdAt(now)
                 .updatedAt(now)
                 .build();
-    }
-
-    private static String encode(String value) {
-        return value == null ? "Produto" : value.replace(" ", "+");
     }
 
     private static String slugify(String value) {

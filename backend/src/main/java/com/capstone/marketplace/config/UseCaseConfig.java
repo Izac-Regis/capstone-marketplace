@@ -36,6 +36,8 @@ import com.capstone.marketplace.domain.repository.UserRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import java.time.Clock;
+
 @Configuration
 public class UseCaseConfig {
 
@@ -62,8 +64,8 @@ public class UseCaseConfig {
 
     @Bean
     public ProductService productService(ProductRepository productRepository, UserRepository userRepository,
-                                         ImageStoragePort imageStoragePort) {
-        return new ProductService(productRepository, userRepository, imageStoragePort);
+                                          ReviewRepository reviewRepository, ImageStoragePort imageStoragePort) {
+        return new ProductService(productRepository, userRepository, reviewRepository, imageStoragePort, Clock.systemUTC());
     }
 
     @Bean

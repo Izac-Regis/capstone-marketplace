@@ -42,7 +42,7 @@ public interface ProductWebMapper {
 
     Set<String> ALLOWED_PARAMS = Set.of(
             "filter[name]", "filter[category]", "filter[sellerId]",
-            "filter[minPrice]", "filter[maxPrice]",
+            "filter[minPrice]", "filter[maxPrice]", "filter[minRating]",
             "sort", "page[number]", "page[size]");
 
     CreateProductCommand toCommand(ProductCreateRequest request);
@@ -75,7 +75,10 @@ public interface ProductWebMapper {
         String sellerId = blankToNull(params.get("filter[sellerId]"));
         BigDecimal minPrice = parseBigDecimal(params, "filter[minPrice]");
         BigDecimal maxPrice = parseBigDecimal(params, "filter[maxPrice]");
-        ProductFilter filter = new ProductFilter(name, category, sellerId, minPrice, maxPrice);
+        Integer minRating = params.get("filter[minRating]") == null
+                ? null
+                : parseIntParam(params, "filter[minRating]", 1, 1, 5);
+        ProductFilter filter = new ProductFilter(name, category, sellerId, minPrice, maxPrice, minRating);
 
         List<SortCriteria> sort = parseSort(params.get("sort"));
 
@@ -112,7 +115,8 @@ public interface ProductWebMapper {
     private ProductResource toResource(ProductDetailResult r) {
         ProductAttributes attributes = new ProductAttributes(
                 r.name(), r.description(), r.price(), r.stock(),
-                r.category(), r.images(), r.createdAt());
+                r.category(), r.images(), r.createdAt(),
+                r.ratingAverage(), r.ratingCount());
 
         ResourceIdentifier sellerIdentifier = new ResourceIdentifier(
                 "users", r.seller() != null ? r.seller().id() : null);
@@ -143,7 +147,9 @@ public interface ProductWebMapper {
         List<SortCriteria> result = new ArrayList<>();
         for (String part : sortParam.split(",")) {
             part = part.strip();
-            if (part.isEmpty()) continue;
+            if (part.isEmpty()) {
+                continue;
+            }
             boolean desc = part.startsWith("-");
             String fieldName = desc ? part.substring(1) : part;
             SortField field = switch (fieldName) {
@@ -160,7 +166,9 @@ public interface ProductWebMapper {
 
     private static int parseIntParam(Map<String, String> params, String key, int defaultValue, int min, int max) {
         String value = params.get(key);
-        if (value == null) return defaultValue;
+        if (value == null) {
+            return defaultValue;
+        }
         int parsed;
         try {
             parsed = Integer.parseInt(value.strip());
@@ -176,7 +184,9 @@ public interface ProductWebMapper {
 
     private static BigDecimal parseBigDecimal(Map<String, String> params, String key) {
         String value = params.get(key);
-        if (value == null || value.isBlank()) return null;
+        if (value == null || value.isBlank()) {
+            return null;
+        }
         try {
             return new BigDecimal(value.strip());
         } catch (NumberFormatException e) {

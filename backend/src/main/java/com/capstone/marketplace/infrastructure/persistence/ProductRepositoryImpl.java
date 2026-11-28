@@ -11,7 +11,6 @@ import com.capstone.marketplace.infrastructure.persistence.mapper.ProductPersist
 import com.capstone.marketplace.infrastructure.persistence.repository.ProductMongoRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
@@ -23,6 +22,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 @Repository
@@ -51,6 +51,16 @@ public class ProductRepositoryImpl implements ProductRepository {
 
     @Override
     public PageResult<Product> findByFilter(ProductFilter filter, List<SortCriteria> sort, int page, int size) {
+        return findByFilter(filter, null, sort, page, size);
+    }
+
+    @Override
+    public PageResult<Product> findByFilter(ProductFilter filter, Set<String> productIds,
+                                           List<SortCriteria> sort, int page, int size) {
+        if (productIds != null && productIds.isEmpty()) {
+            return new PageResult<>(List.of(), page, size, 1, 0L);
+        }
+
         List<Criteria> criteriaList = new ArrayList<>();
         criteriaList.add(Criteria.where("status").is(Product.ProductStatus.ACTIVE));
         criteriaList.add(Criteria.where("stock").gt(0));
@@ -66,9 +76,17 @@ public class ProductRepositoryImpl implements ProductRepository {
         }
         if (filter.minPrice() != null || filter.maxPrice() != null) {
             Criteria price = Criteria.where("price");
-            if (filter.minPrice() != null) price = price.gte(filter.minPrice());
-            if (filter.maxPrice() != null) price = price.lte(filter.maxPrice());
+            if (filter.minPrice() != null) {
+                price = price.gte(filter.minPrice());
+            }
+            if (filter.maxPrice() != null) {
+                price = price.lte(filter.maxPrice());
+            }
             criteriaList.add(price);
+        }
+
+        if (productIds != null) {
+            criteriaList.add(Criteria.where("_id").in(productIds));
         }
 
         Criteria combined = new Criteria().andOperator(criteriaList.toArray(new Criteria[0]));

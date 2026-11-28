@@ -11,6 +11,8 @@ public record ProductAttributes(
         Integer stock,
         String category,
         List<String> images,
-        Instant createdAt
+        Instant createdAt,
+        Double ratingAverage,
+        Integer ratingCount
 ) {
 }

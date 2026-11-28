@@ -11,6 +11,7 @@ import com.capstone.marketplace.application.dto.product.ProductResult;
 import com.capstone.marketplace.application.dto.product.ProductSearchQuery;
 import com.capstone.marketplace.application.dto.product.SellerSummary;
 import com.capstone.marketplace.application.dto.product.UpdateProductCommand;
+import com.capstone.marketplace.application.dto.review.ReviewStats;
 import com.capstone.marketplace.application.port.ImageStoragePort;
 import com.capstone.marketplace.domain.exception.BadRequestException;
 import com.capstone.marketplace.domain.exception.ForbiddenException;
@@ -19,6 +20,7 @@ import com.capstone.marketplace.domain.exception.ResourceNotFoundException;
 import com.capstone.marketplace.domain.model.Product;
 import com.capstone.marketplace.domain.model.User;
 import com.capstone.marketplace.domain.repository.ProductRepository;
+import com.capstone.marketplace.domain.repository.ReviewRepository;
 import com.capstone.marketplace.domain.repository.UserRepository;
 
 import java.time.Clock;
@@ -38,26 +40,33 @@ public class ProductService {
 
     private final ProductRepository productRepository;
     private final UserRepository userRepository;
+    private final ReviewRepository reviewRepository;
     private final ImageStoragePort imageStoragePort;
     private final Clock clock;
 
     public ProductService(ProductRepository productRepository, UserRepository userRepository) {
-        this(productRepository, userRepository, null, Clock.systemUTC());
+        this(productRepository, userRepository, null, null, Clock.systemUTC());
     }
 
     public ProductService(ProductRepository productRepository, UserRepository userRepository, Clock clock) {
-        this(productRepository, userRepository, null, clock);
+        this(productRepository, userRepository, null, null, clock);
     }
 
     public ProductService(ProductRepository productRepository, UserRepository userRepository,
                           ImageStoragePort imageStoragePort) {
-        this(productRepository, userRepository, imageStoragePort, Clock.systemUTC());
+        this(productRepository, userRepository, null, imageStoragePort, Clock.systemUTC());
     }
 
     public ProductService(ProductRepository productRepository, UserRepository userRepository,
                           ImageStoragePort imageStoragePort, Clock clock) {
+        this(productRepository, userRepository, null, imageStoragePort, clock);
+    }
+
+    public ProductService(ProductRepository productRepository, UserRepository userRepository,
+                          ReviewRepository reviewRepository, ImageStoragePort imageStoragePort, Clock clock) {
         this.productRepository = productRepository;
         this.userRepository = userRepository;
+        this.reviewRepository = reviewRepository;
         this.imageStoragePort = imageStoragePort;
         this.clock = clock;
     }
@@ -71,8 +80,11 @@ public class ProductService {
                     "filter[minPrice]", "minPrice cannot be greater than maxPrice");
         }
 
+        Set<String> ratingFilteredIds = filter.minRating() != null && reviewRepository != null
+                ? reviewRepository.findProductIdsWithMinRating(filter.minRating())
+                : null;
         PageResult<Product> page = productRepository.findByFilter(
-                filter, query.sort(), query.page(), query.size());
+                filter, ratingFilteredIds, query.sort(), query.page(), query.size());
 
         Set<String> sellerIds = page.content().stream()
                 .map(Product::getSellerId)
@@ -82,8 +94,12 @@ public class ProductService {
         Map<String, String> sellerNames = userRepository.findAllByIds(sellerIds).stream()
                 .collect(Collectors.toMap(User::getId, User::getName));
 
+        Map<String, ReviewStats> stats = reviewRepository != null
+                ? reviewRepository.findStatsByProductIds(page.content().stream().map(Product::getId).toList())
+                : Map.of();
+
         List<ProductDetailResult> results = page.content().stream()
-                .map(p -> toDetailResult(p, sellerNames))
+                .map(p -> toDetailResult(p, sellerNames, stats.get(p.getId())))
                 .toList();
 
         return new PageResult<>(results, page.currentPage(), page.pageSize(),
@@ -100,7 +116,10 @@ public class ProductService {
                         .map(seller -> Map.of(seller.getId(), seller.getName()))
                         .orElse(Map.of());
 
-        return toDetailResult(product, sellerNames);
+        Map<String, ReviewStats> stats = reviewRepository != null
+                ? reviewRepository.findStatsByProductIds(List.of(product.getId()))
+                : Map.of();
+        return toDetailResult(product, sellerNames, stats.get(product.getId()));
     }
 
     public ProductResult createProduct(String sellerId, CreateProductCommand command) {
@@ -258,7 +277,7 @@ public class ProductService {
                 p.getSellerId());
     }
 
-    private ProductDetailResult toDetailResult(Product p, Map<String, String> sellerNames) {
+    private ProductDetailResult toDetailResult(Product p, Map<String, String> sellerNames, ReviewStats stats) {
         return new ProductDetailResult(
                 p.getId(),
                 p.getName(),
@@ -269,6 +288,12 @@ public class ProductService {
                 p.getImages(),
                 p.getCategory(),
                 p.getCreatedAt(),
-                new SellerSummary(p.getSellerId(), sellerNames.getOrDefault(p.getSellerId(), "")));
+                new SellerSummary(p.getSellerId(), sellerNames.getOrDefault(p.getSellerId(), "")),
+                stats == null ? null : roundRating(stats.average()),
+                stats == null ? 0 : stats.count());
+    }
+
+    private static Double roundRating(Double average) {
+        return average == null ? null : Math.round(average * 10) / 10D;
     }
 }

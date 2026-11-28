@@ -8,6 +8,8 @@ export interface RequestOptions {
   headers?: Record<string, string>;
   signal?: AbortSignal;
   cache?: RequestCache;
+  /** Sobrescreve o timeout padrão do cliente (útil para uploads maiores). */
+  timeoutMs?: number;
 }
 
 export interface MutationOptions extends RequestOptions {
@@ -91,7 +93,7 @@ export class FetchHttpClient implements HttpClient {
       body = JSON.stringify(options.body);
     }
 
-    const signal = options.signal ?? AbortSignal.timeout(this.timeoutMs);
+    const signal = options.signal ?? AbortSignal.timeout(options.timeoutMs ?? this.timeoutMs);
 
     let response: Response;
     try {

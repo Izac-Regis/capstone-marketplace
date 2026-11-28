@@ -69,8 +69,10 @@ describe("Componentes de Catálogo e Filtragem", () => {
           stock: 10,
           isActive: true,
           category: "Esporte e Lazer",
-          images: [],
+          images: ["/images/tenis-frente.png", "/images/tenis-costas.png"],
           seller: { id: "seller-1", name: "Loja Oficial" },
+          ratingAverage: 4.3,
+          ratingCount: 8,
         },
       }),
     );
@@ -78,8 +80,39 @@ describe("Componentes de Catálogo e Filtragem", () => {
     expect(html).toContain("Tênis esportivo");
     expect(html).toContain("R$");
     expect(html).toContain("180,00");
+    expect(html).not.toContain("252,00");
+    expect(html).not.toContain("line-through");
     expect(html).toContain("Destaque");
     expect(html).toContain("Esporte e Lazer");
+    expect(html).toContain('aria-label="Nota 4,3 de 5"');
+    expect(html).toMatch(/\(<!-- -->8<!-- -->\)/);
+    expect(html).toContain('aria-label="Fotos de Tênis esportivo"');
+    expect(html).toContain('data-carousel-autoplay="true"');
+    expect(html).toContain("tenis-frente.png");
+    expect(html).not.toContain('aria-label="Próxima foto"');
+  });
+
+  it("renderiza a imagem do produto sem passar pelo otimizador do Next", () => {
+    const html = renderToString(
+      createElement(ProductCard, {
+        product: {
+          id: "prod-2",
+          name: "Fone Bluetooth",
+          description: null,
+          price: 249.9,
+          stock: 5,
+          isActive: true,
+          category: "Eletrônicos",
+          images: ["http://localhost:9000/marketplace-images/products/p1/fone.png"],
+          seller: { id: "seller-1", name: "Loja Oficial" },
+        },
+      }),
+    );
+
+    expect(html).toContain(
+      'src="http://localhost:9000/marketplace-images/products/p1/fone.png"',
+    );
+    expect(html).not.toContain("/_next/image");
   });
 
   it("renderiza as categorias reais do backend", () => {

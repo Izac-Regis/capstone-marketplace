@@ -5,6 +5,9 @@ import { useState } from "react";
 import type { Page } from "@/domain/entities/common";
 import type { Product } from "@/domain/entities/product";
 import type { Review } from "@/domain/entities/review";
+import { ProductImageCarousel } from "@/presentation/components/product-image-carousel";
+import { RatingStars } from "@/presentation/components/rating-stars";
+import { StarRatingInput } from "@/presentation/components/star-rating-input";
 import { getErrorMessage } from "@/presentation/lib/error-message";
 import { formatCurrencyBRL } from "@/presentation/lib/format";
 import { useSession } from "@/presentation/viewmodels/use-session";
@@ -118,22 +121,14 @@ export function ProductDetailView({
       </Link>
 
       <section className="grid gap-8 md:grid-cols-2">
-        <div className="flex min-h-[280px] items-center justify-center rounded-2xl bg-slate-100 p-6">
-          {product.images && product.images.length > 0 ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={product.images[0]}
-              alt={product.name}
-              className="max-h-72 w-auto rounded-xl object-contain"
-            />
-          ) : (
-            <div className="text-center text-slate-400">
-              <svg className="mx-auto size-16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-              </svg>
-              <p className="mt-2 text-sm">Sem imagem</p>
-            </div>
-          )}
+        <div className="h-80 overflow-hidden rounded-2xl bg-slate-100">
+          <ProductImageCarousel
+            images={product.images}
+            alt={product.name}
+            label="Sem imagem"
+            imageClassName="object-contain p-6"
+            sizes="(max-width: 768px) 100vw, 50vw"
+          />
         </div>
 
         <div className="space-y-4">
@@ -143,6 +138,14 @@ export function ProductDetailView({
             ) : null}
             <h1 className="mt-1 text-2xl font-bold text-slate-900">{product.name}</h1>
             <p className="mt-2 text-sm text-slate-600">{product.description || "Sem descrição."}</p>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <RatingStars value={product.ratingAverage ?? 0} size="sm" showValue />
+              <span className="text-xs text-slate-500">
+                {product.ratingCount && product.ratingCount > 0
+                  ? `(${product.ratingCount} ${product.ratingCount === 1 ? "avaliação" : "avaliações"})`
+                  : "Sem avaliações"}
+              </span>
+            </div>
           </div>
 
           <div className="space-y-1 text-sm text-slate-700">
@@ -228,18 +231,14 @@ export function ProductDetailView({
           <form onSubmit={handleSubmitReview} className="space-y-3 rounded-xl border border-slate-200 p-4">
             <h3 className="text-sm font-semibold text-slate-900">Escrever avaliação</h3>
             <div className="flex flex-wrap gap-3">
-              <label className="text-sm text-slate-700">
-                Nota
-                <select
+              <div>
+                <p className="mb-1 text-sm text-slate-700">Nota</p>
+                <StarRatingInput
                   value={nota}
-                  onChange={(e) => setNota(Number(e.target.value))}
-                  className="ml-2 rounded-md border border-slate-300 px-2 py-1 text-sm"
-                >
-                  {[5, 4, 3, 2, 1].map((n) => (
-                    <option key={n} value={n}>{n}</option>
-                  ))}
-                </select>
-              </label>
+                  onChange={(value) => setNota(value ?? 5)}
+                  label="Selecione a nota da avaliação"
+                />
+              </div>
             </div>
             <textarea
               value={comment}
@@ -279,7 +278,7 @@ export function ProductDetailView({
                 <li key={review.id} className="rounded-xl border border-slate-200 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-sm font-semibold text-slate-900">{review.author?.name || "Usuário"}</p>
-                    <p className="text-xs font-medium text-amber-700">Nota: {review.rate}/5</p>
+                    <RatingStars value={review.rate} size="sm" />
                   </div>
                   {review.comment ? <p className="mt-1 text-sm text-slate-700">{review.comment}</p> : null}
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2">

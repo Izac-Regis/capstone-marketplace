@@ -153,6 +153,14 @@ O build utiliza:
 ./mvnw test
 ```
 
+## Lint
+
+```bash
+./mvnw checkstyle:check
+```
+
+O Maven Checkstyle usa `backend/checkstyle.xml`, versionado e configurado no `pom.xml`. O job `backend:lint` do GitLab CI executa o mesmo comando.
+
 Os testes incluem:
 
 - `RecordJsonTest`: valida a serialização e desserialização dos DTOs de apresentação como records, incluindo `isActive`, aliases JSON e `ErrorResponse`. Não requer MongoDB.
@@ -188,6 +196,9 @@ O backend pode ser configurado pelas seguintes variáveis:
 | `SPRING_DATA_MONGODB_URI` | URI completa de conexão com o MongoDB |
 | `SPRING_DATA_MONGODB_DATABASE` | Nome do banco de dados |
 | `SPRING_PROFILES_ACTIVE` | Perfil ativo do Spring |
+| `ADMIN_EMAIL` | E-mail da conta ADMIN criada na inicialização (dev) |
+| `ADMIN_PASSWORD` | Senha da conta ADMIN — mínimo de 8 caracteres (dev) |
+| `ADMIN_NAME` | Nome exibido da conta ADMIN |
 | `JWT_SECRET` | Segredo para assinatura dos tokens JWT |
 | `JWT_EXPIRATION_MS` | Tempo de expiração do token em milissegundos |
 | `SERVER_PORT` | Porta HTTP (sobrescreve `server.port`) |
@@ -314,12 +325,23 @@ GET /api/v1/products?sort=-createdAt,name
 | `PUT` | `/v1/reviews/{reviewId}/relevance` | Autenticado |
 | `DELETE` | `/v1/reviews/{reviewId}/relevance` | Autenticado |
 
+### Solicitações de vendedor
+
+| Método | Rota | Acesso |
+| --- | --- | --- |
+| `POST` | `/v1/seller-applications` | Autenticado |
+| `GET` | `/v1/admin/seller-applications` | `ADMIN` |
+| `PATCH` | `/v1/admin/seller-applications/{applicationId}/approve` | `ADMIN` |
+| `PATCH` | `/v1/admin/seller-applications/{applicationId}/reject` | `ADMIN` |
+
+A listagem aceita `status`, `page` e `size`; a rejeição aceita `{ "reason": "..." }` (máximo de 500 caracteres). Contratos completos em `../docs/API_CONTRACTS.md`.
+
 ## Banco de dados
 
 - MongoDB 7 em replica set `rs0`, necessário para transações multi-documento.
 - O script de inicialização fica em `../docker/mongodb/init/01-init-db.js`.
 - O script cria o usuário da aplicação, as coleções, os validadores JSON Schema e os índices.
-- Coleções: `users`, `products`, `favorites`, `carts`, `cart_items`, `orders`, `order_items`, `payments`, `reviews` e `review_votes`.
+- Coleções: `users`, `seller_applications`, `products`, `favorites`, `carts`, `cart_items`, `orders`, `order_items`, `payments`, `reviews` e `review_votes`.
 - Os documentos de persistência ficam em `infrastructure/persistence/document`.
 - As implementações em `infrastructure/persistence` implementam as interfaces de `domain/repository` e oferecem operações de CRUD e paginação.
 
@@ -381,10 +403,22 @@ curl -i -X POST http://localhost:8080/api/v1/admin/categories \
   -d '{"name":"Eletrônicos","description":"Hardware e acessórios"}'
 
 # 8. Listar e aprovar solicitação de vendedor como ADMIN -> 200 OK
-curl -i "http://localhost:8080/api/v1/admin/seller-applications?status=PENDING" \
+curl -i "http://localhost:8080/api/v1/admin/seller-applications?status=PENDING&page=0&size=20" \
   -H "Authorization: Bearer $ADMIN_TOKEN"
 curl -i -X PATCH http://localhost:8080/api/v1/admin/seller-applications/{applicationId}/approve \
   -H "Authorization: Bearer $ADMIN_TOKEN"
+
+# 9. Rejeitar com motivo -> 200 REJECTED (papéis do usuário permanecem inalterados)
+curl -i -X PATCH http://localhost:8080/api/v1/admin/seller-applications/{applicationId}/reject \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"reason":"Dados insuficientes"}'
+
+# 10. Solicitar papel de vendedor -> 201 PENDING; repetir -> 409 SELLER_APPLICATION_PENDING
+curl -i -X POST http://localhost:8080/api/v1/seller-applications \
+  -H "Authorization: Bearer $CONSUMER_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"storeName":"Loja do Izac","description":"Artesanatos"}'
 ```
 
 ## Como adicionar uma nova funcionalidade

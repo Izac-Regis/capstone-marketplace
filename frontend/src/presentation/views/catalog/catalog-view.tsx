@@ -16,6 +16,7 @@ export function CatalogView() {
     category,
     minPrice,
     maxPrice,
+    minRating,
     sort,
     page,
     pageSize,
@@ -24,6 +25,7 @@ export function CatalogView() {
     setSearch,
     setCategory,
     setPriceRange,
+    setMinRating,
     setSort,
     setPage,
     resetFilters,
@@ -44,6 +46,7 @@ export function CatalogView() {
     category,
     minPrice,
     maxPrice,
+    minRating,
     sort,
     page,
     pageSize,
@@ -52,6 +55,7 @@ export function CatalogView() {
   const activeFiltersCount =
     (category ? 1 : 0) +
     (minPrice !== null || maxPrice !== null ? 1 : 0) +
+    (minRating !== null ? 1 : 0) +
     (search ? 1 : 0);
 
   return (
@@ -234,6 +238,8 @@ export function CatalogView() {
           minPrice={minPrice}
           maxPrice={maxPrice}
           onPriceChange={setPriceRange}
+          minRating={minRating}
+          onRatingChange={setMinRating}
           onReset={resetFilters}
         />
       )}

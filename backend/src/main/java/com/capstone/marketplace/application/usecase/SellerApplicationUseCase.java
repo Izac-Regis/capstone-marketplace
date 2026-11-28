@@ -17,6 +17,10 @@ public class SellerApplicationUseCase {
         return service.apply(userId, command);
     }
 
+    public SellerApplicationResult findMyApplication(String userId) {
+        return service.findMyApplication(userId);
+    }
+
     public PageResult<SellerApplicationResult> listApplications(String status, int page, int size) {
         return service.listApplications(status, page, size);
     }

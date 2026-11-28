@@ -17,7 +17,7 @@ Os exemplos usam IDs em formato semelhante a ObjectId do MongoDB. O contrato tra
 
 ### 1.2 Valores monetários
 
-Valores são números decimais JSON, expressos em real (BR). O backend deve usar representação decimal exata, não ponto flutuante binário, para cálculos financeiros. Valores enviados pelo cliente nunca são fonte de verdade para preço, subtotal ou total.
+Valores são números decimais JSON, expressos em real (BR). O backend deve usar representação decimal exata, não ponto flutuante binário, para cálculos financeiros. Valores enviados pelo cliente nunca são fonte de verdade para preço, subtotal ou total. O campo `price` é o único preço vigente e cobrado; o contrato não possui preço original ou desconto, portanto o cliente não deve sintetizar valores “de/por”.
 
 ### 1.3 Erros padronizados
 
@@ -199,35 +199,55 @@ Erros: `400`; `401`; `422`, se a senha não passar nos critérios de formataçã
 
 **Autenticação:** pública.
 
-Query params:
-- `search` (opcional): busca por nome; idealmente usar regex para melhorar a experiência de pesquisa.
-- `page` (padrão `0`), `size` (padrão `20`, máximo `100`).
-- `sort` (opcional; padrão `nome,asc`, campos permitidos definidos pelo backend).
-- `sellerId` (opcional, se a interface precisar filtrar por vendedor).
+Query params (JSON:API):
+- `filter[name]`: busca por nome (regex, case-insensitive).
+- `filter[category]` e `filter[sellerId]`: filtros exatos.
+- `filter[minPrice]` e `filter[maxPrice]`: intervalo de preço.
+- `filter[minRating]` (opcional, `1` a `5`): mantém produtos cuja média de avaliações seja maior ou igual à nota informada; produtos sem avaliação ficam de fora.
+- `sort`: `name`, `price` ou `createdAt`, com `-` para ordem decrescente; padrão `-createdAt`.
+- `page[number]` (padrão `1`) e `page[size]` (padrão `10`, máximo `100`).
 
 Por padrão, retorna produtos ativos e com estoque maior que zero, conforme o contrato inicial. Essa escolha significa que produtos sem estoque não aparecem na listagem; a equipe pode mudar para exibir produtos indisponíveis, desde que atualize o contrato.
 
 **`200 OK`**
 ```json
 {
-  "content": [
+  "data": [
     {
+      "type": "products",
       "id": "651f8a2b3c1d4e5f6a7b0001",
-      "name": "Teclado Mecânico RGB",
-      "description": "Switch Blue, ABNT2",
-      "price": 250.00,
-      "stock": 15,
-      "isActive": true,
-      "seller": {
-        "id": "651f8a2b3c1d4e5f6a7b8c9d",
-        "name": "João Silva"
-      }
+      "attributes": {
+        "name": "Teclado Mecânico RGB",
+        "description": "Switch Blue, ABNT2",
+        "price": 250.00,
+        "stock": 15,
+        "category": "Eletrônicos",
+        "images": ["http://localhost:9000/marketplace-images/products/651f8a2b3c1d4e5f6a7b0001/teclado.png"],
+        "createdAt": "2026-10-21T14:05:00Z",
+        "ratingAverage": 4.3,
+        "ratingCount": 7
+      },
+      "relationships": {
+        "seller": {
+          "data": { "type": "users", "id": "651f8a2b3c1d4e5f6a7b8c9d" }
+        }
+      },
+      "links": { "self": "/api/v1/products/651f8a2b3c1d4e5f6a7b0001" }
     }
   ],
-  "currentPage": 0,
-  "pageSize": 20,
-  "totalPages": 1,
-  "totalElements": 1
+  "meta": {
+    "totalItems": 1,
+    "totalPages": 1,
+    "currentPage": 1,
+    "pageSize": 10
+  },
+  "links": {
+    "self": "/api/v1/products?page[number]=1&page[size]=10",
+    "first": "/api/v1/products?page[number]=1&page[size]=10",
+    "prev": null,
+    "next": null,
+    "last": "/api/v1/products?page[number]=1&page[size]=10"
+  }
 }
 ```
 
@@ -235,7 +255,7 @@ Por padrão, retorna produtos ativos e com estoque maior que zero, conforme o co
 
 **Autenticação:** pública.
 
-Retorna os detalhes do produto, incluindo `id`, `nome`, `descricao`, `preco`, `estoque`, `ativo` e resumo do vendedor. Produtos inativos não são exibidos ao público; a resposta para um produto inexistente ou inativo é `404 PRODUTO_NAO_ENCONTRADO`. A decisão de permitir detalhes de produtos sem estoque deve acompanhar a política de listagem.
+Retorna os detalhes do produto, incluindo `id`, `name`, `description`, `price`, `stock`, `isActive`, `images`, `category`, `createdAt`, `ratingAverage`, `ratingCount` e resumo do vendedor. `ratingAverage` é `null` quando ainda não há avaliações; o frontend exibe zero estrelas nesse caso. Produtos inativos não são exibidos ao público; a resposta para um produto inexistente ou inativo é `404 PRODUTO_NAO_ENCONTRADO`. A decisão de permitir detalhes de produtos sem estoque deve acompanhar a política de listagem.
 
 **`200 OK`**
 ```json
@@ -246,6 +266,13 @@ Retorna os detalhes do produto, incluindo `id`, `nome`, `descricao`, `preco`, `e
   "price": 250.00,
   "stock": 15,
   "isActive": true,
+  "images": [
+    "http://localhost:9000/marketplace-images/products/651f8a2b3c1d4e5f6a7b0001/teclado.png"
+  ],
+  "category": "Eletrônicos",
+  "createdAt": "2026-10-21T14:05:00Z",
+  "ratingAverage": 4.3,
+  "ratingCount": 7,
   "seller": {
     "id": "651f8a2b3c1d4e5f6a7b8c9d",
     "name": "João Silva"
@@ -339,6 +366,38 @@ Erros: `400`; `401`; `404`; `403 SELLER_ROLE_REQUIRED`.
 ### 3.6 Inativação
 
 A inativação é realizada por `PATCH /products/{productId}` com `ativo: false`. Não excluir fisicamente produtos associados a pedidos. Produtos inativos não podem ser adicionados ao carrinho nem comprados.
+
+### 3.7 `POST /api/v1/products/{productId}/images` — Enviar imagens
+
+**Autenticação:** obrigatória; papel `VENDEDOR`; titularidade verificada. Corpo `multipart/form-data` com o campo `files` repetido por arquivo. Aceita JPEG, PNG ou WebP de até 5 MB, com no máximo 10 imagens por produto.
+
+**`201 Created`**
+```json
+{
+  "productId": "651f8a2b3c1d4e5f6a7b0001",
+  "images": [
+    "http://localhost:9000/marketplace-images/products/651f8a2b3c1d4e5f6a7b0001/frente.png"
+  ]
+}
+```
+
+Erros: `400 EMPTY_IMAGE_LIST`; `400 EMPTY_IMAGE_FILE`; `400 IMAGE_TOO_LARGE`; `400 INVALID_IMAGE_TYPE`; `400 MAX_PRODUCT_IMAGES_EXCEEDED`; `401`; `403 SELLER_ROLE_REQUIRED`; `404 PRODUCT_NOT_FOUND`.
+
+### 3.8 `DELETE /api/v1/products/{productId}/images` — Remover imagem
+
+**Autenticação:** obrigatória; papel `VENDEDOR`; titularidade verificada. A URL exata da imagem vai na query string (`url`). A resposta contém a lista atualizada.
+
+**`200 OK`**
+```json
+{
+  "productId": "651f8a2b3c1d4e5f6a7b0001",
+  "images": [
+    "http://localhost:9000/marketplace-images/products/651f8a2b3c1d4e5f6a7b0001/frente.png"
+  ]
+}
+```
+
+Erros: `400` quando `url` não é informada; `404 PRODUCT_IMAGE_NOT_FOUND`; `401`; `403 SELLER_ROLE_REQUIRED`; `404 PRODUCT_NOT_FOUND`.
 
 ---
 
@@ -667,6 +726,8 @@ Erros: `401`; `403 SELLER_ROLE_REQUIRED`; `404 REQUEST_NOT_FOUND`.
 
 ## 7. Avaliações
 
+Resumo por produto: `ratingAverage` (`0`-`5`, uma casa decimal; `null` quando não há avaliações) e `ratingCount` (inteiro) estão presentes no detalhe e nos `attributes` da listagem. O frontend renderiza estrelas com preenchimento parcial proporcional à média; `filter[minRating]` filtra pela média calculada, não por avaliações individuais.
+
 ### 7.1 `GET /api/v1/products/{productId}/reviews` — Listar avaliações
 
 **Autenticação:** pública.
@@ -700,7 +761,7 @@ Quando há usuário autenticado, cada avaliação inclui `votedByUser`, indicand
 }
 ```
 
-O plano exige comentários após compra confirmada, mas não especifica nota numérica ou seus limites. O campo `nota` é uma proposta e deve ser confirmado; se o escopo for apenas comentário textual, removê-lo.
+Nota obrigatória: inteiro de `1` a `5`, enviada como `nota` e devolvida como `rate` (compatibilidade com `rating`/`stars`). A média exibida no produto é calculada sobre todas as avaliações, arredondada para uma casa decimal; o card mostra a contagem de avaliações.
 
 ### 7.2 `POST /api/v1/products/{productId}/reviews` — Publicar avaliação
 
@@ -763,4 +824,122 @@ Remove a marcação do usuário autenticado, caso exista.
 | US06 — Favoritos | `/users/me/favorites` |
 | US07/US08 — Carrinho | `/cart` |
 | US09/US10/US11 — Compras e pedidos | `/orders` |
+| US13 — Upgrade para vendedor | `POST /seller-applications`, `GET/PATCH /admin/seller-applications` |
+
+---
+
+## 9. Solicitações de vendedor (aprovação ADMIN)
+
+Fluxo humano: o usuário autenticado envia uma solicitação com `status: PENDING`; somente um `ADMIN` pode aprová-la (o que acrescenta `SELLER` aos papéis existentes) ou rejeitá-la (que registra o motivo e não altera papéis). A conta ADMIN é criada por variáveis de ambiente no Docker Compose (`ADMIN_EMAIL`/`ADMIN_PASSWORD`), nunca por promoção via API pública.
+
+| Método | Rota | Acesso |
+| --- | --- | --- |
+| `POST` | `/api/v1/seller-applications` | Autenticado |
+| `GET` | `/api/v1/admin/seller-applications` | `ADMIN` |
+| `PATCH` | `/api/v1/admin/seller-applications/{applicationId}/approve` | `ADMIN` |
+| `PATCH` | `/api/v1/admin/seller-applications/{applicationId}/reject` | `ADMIN` |
+
+### 9.1 `POST /api/v1/seller-applications` — Solicitar papel de vendedor
+
+**Request**
+
+```json
+{
+  "storeName": "Loja do Izac",
+  "description": "Artesanatos e presentes"
+}
+```
+
+`storeName` é obrigatório e deve ter entre 2 e 120 caracteres após remoção de espaços nas bordas. `description` é opcional.
+
+**`201 Created`**
+
+```json
+{
+  "id": "651f8a2b3c1d4e5f6a7b8c9d",
+  "userId": "651f8a2b3c1d4e5f6a7b8c9c",
+  "applicantName": "Izac Souza",
+  "storeName": "Loja do Izac",
+  "description": "Artesanatos e presentes",
+  "status": "PENDING",
+  "rejectionReason": null,
+  "reviewedBy": null,
+  "reviewedAt": null,
+  "createdAt": "2026-11-27T18:00:00Z"
+}
+```
+
+Erros: `400 INVALID_STORE_NAME`; `401 UNAUTHORIZED`; `409 ALREADY_SELLER` (já possui `SELLER`); `409 SELLER_APPLICATION_PENDING` (já existe solicitação pendente).
+
+### 9.2 `GET /api/v1/admin/seller-applications` — Listar solicitações
+
+Query: `status` opcional (`PENDING`, `APPROVED`, `REJECTED`), `page` (padrão `0`), `size` (padrão `20`, máximo `100`). A ordenação é fixa: `createdAt,desc`.
+
+**`200 OK`** — `PageResponse<SellerApplicationResponse>` (formato da seção 1.5):
+
+```json
+{
+  "content": [
+    {
+      "id": "651f8a2b3c1d4e5f6a7b8c9d",
+      "userId": "651f8a2b3c1d4e5f6a7b8c9c",
+      "applicantName": "Izac Souza",
+      "storeName": "Loja do Izac",
+      "description": "Artesanatos e presentes",
+      "status": "PENDING",
+      "rejectionReason": null,
+      "reviewedBy": null,
+      "reviewedAt": null,
+      "createdAt": "2026-11-27T18:00:00Z"
+    }
+  ],
+  "currentPage": 0,
+  "pageSize": 20,
+  "totalPages": 1,
+  "totalElements": 1
+}
+```
+
+Erros: `401 UNAUTHORIZED`; `403 ADMIN_ROLE_REQUIRED`; `400 INVALID_STATUS` (filtro desconhecido). `currentPage` usa a numeração 0-based do Spring Data.
+
+### 9.3 `PATCH /api/v1/admin/seller-applications/{applicationId}/approve` — Aprovar
+
+Sem corpo. **`200 OK`** com a solicitação aprovada; o usuário passa a ter `SELLER` em `roles` e os campos `reviewedBy`/`reviewedAt` são preenchidos. Os papéis existentes (por exemplo `CONSUMER`) são preservados.
+
+### 9.4 `PATCH /api/v1/admin/seller-applications/{applicationId}/reject` — Rejeitar
+
+Corpo opcional:
+
+```json
+{ "reason": "Dados insuficientes" }
+```
+
+`reason` tem no máximo 500 caracteres. **`200 OK`** com a solicitação rejeitada; os papéis do usuário permanecem inalterados e `rejectionReason` é gravado.
+
+Erros comuns nas duas decisões: `401 UNAUTHORIZED`; `403 ADMIN_ROLE_REQUIRED`; `404 SELLER_APPLICATION_NOT_FOUND`; `409 SELLER_APPLICATION_ALREADY_REVIEWED`; `400` corpo inválido.
+
+### 9.5 `GET /api/v1/seller-applications/me` — Consultar minha solicitação
+
+**Autenticação:** obrigatória para qualquer papel; não exige `SELLER`.
+
+Retorna a solicitação mais recente do usuário autenticado, ordenada por `createdAt,desc`. Quando o usuário nunca solicitou, a resposta é `200 OK` sem corpo; o BFF converte isso em `null` para o frontend, que exibe o estado “ainda não enviou” e oferece a ação “Quero Vender”.
+
+**`200 OK`**
+```json
+{
+  "id": "651f8a2b3c1d4e5f6a7b8c9d",
+  "userId": "651f8a2b3c1d4e5f6a7b8c9c",
+  "applicantName": "Izac Souza",
+  "storeName": "Loja do Izac",
+  "description": "Artesanatos e presentes",
+  "status": "REJECTED",
+  "rejectionReason": "Dados insuficientes",
+  "reviewedBy": "651f8a2b3c1d4e5f6a7b8c9a",
+  "reviewedAt": "2026-11-28T10:12:00Z",
+  "createdAt": "2026-11-27T18:00:00Z"
+}
+```
+
+Erros: `401 UNAUTHORIZED`; `404 USER_NOT_FOUND`. A tela da conta atualiza este card após o envio e oferece “Atualizar” para consultar a decisão. Painel administrativo: `/admin/seller-applications` (acesso por URL direta).
+
 | US12 — Avaliações | `/products/{produtoId}/reviews`, `/reviews/{reviewId}/relevance` |

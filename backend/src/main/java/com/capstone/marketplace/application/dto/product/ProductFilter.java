@@ -7,6 +7,7 @@ public record ProductFilter(
         String category,
         String sellerId,
         BigDecimal minPrice,
-        BigDecimal maxPrice
+        BigDecimal maxPrice,
+        Integer minRating
 ) {
 }

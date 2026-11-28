@@ -103,7 +103,7 @@ class AuthzMiddlewareWebTest {
         when(productUseCase.listProducts(any())).thenReturn(new PageResult<>(List.of(), 0, 10, 1, 0L));
         when(productUseCase.getProductById("prod-1")).thenReturn(new ProductDetailResult(
                 "prod-1", "Teclado", "RGB", new BigDecimal("250.00"), 5, true,
-                List.of(), "Periféricos", Instant.now(), new SellerSummary("s-1", "Loja")));
+                List.of(), "Periféricos", Instant.now(), new SellerSummary("s-1", "Loja"), 4.5D, 2));
 
         mockMvc.perform(get("/v1/products"))
                 .andExpect(status().isOk());
