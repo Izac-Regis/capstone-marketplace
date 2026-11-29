@@ -22,7 +22,7 @@ Estrutura base do frontend em **Next.js 16 (App Router) + TypeScript**, organiza
 | Estado de servidor | TanStack Query 5 | Cache, loading, retry, invalidação e mutações |
 | Estado de UI | Zustand 5 | Somente estado efêmero (menu, drawer etc.) |
 | Formulários | React Hook Form + Zod | Validação espelhando o backend |
-| Testes | Vitest | Testes unitários de domínio/infraestrutura |
+| Testes | Vitest + V8 | Testes unitários de domínio/infraestrutura com medição de cobertura |
 | Lint/format | ESLint 9 + Prettier | Inclui regra que protege as camadas |
 
 ### Regra de ouro: onde cada dado vive
@@ -35,7 +35,7 @@ Estrutura base do frontend em **Next.js 16 (App Router) + TypeScript**, organiza
 
 ## 2. Como rodar o projeto
 
-Pré-requisitos: Node.js 20.9+ e o backend rodando em `http://localhost:8080/api`.
+Pré-requisitos: Node.js 22+ e o backend rodando em `http://localhost:8080/api`.
 
 ```bash
 cd frontend
@@ -58,7 +58,19 @@ npm run dev
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run test` | Vitest (uma execução) |
 | `npm run test:watch` | Vitest em watch |
+| `npm run test:coverage` | Vitest com cobertura V8 e verificação de limites mínimos |
 | `npm run format` | Prettier |
+
+### Cobertura
+
+```bash
+npm run test:coverage
+```
+
+O relatório é escrito em `frontend/coverage/` (`index.html`, `lcov.info` e resumo no terminal). O
+comando falha se a cobertura cair abaixo de **40% de statements**, **50% de branches**,
+**30% de functions** ou **40% de lines**. Os limites ficam em `vitest.config.mts`; o diretório
+`coverage/` é ignorado pelo Git.
 
 ---
 
@@ -147,7 +159,7 @@ frontend/
 ├── next.config.ts
 ├── postcss.config.mjs
 ├── tsconfig.json
-├── vitest.config.ts
+├── vitest.config.mts
 └── package.json
 ```
 

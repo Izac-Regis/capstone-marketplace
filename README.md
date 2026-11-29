@@ -162,6 +162,19 @@ cd backend
 ./mvnw test
 ```
 
+### Cobertura de testes
+
+```bash
+./scripts/check-coverage.sh
+```
+
+O script executa backend (JaCoCo) e frontend (Vitest/V8), aplica limites mínimos e gera os relatórios em `backend/target/site/jacoco/` e `frontend/coverage/`. Para executar apenas um lado:
+
+```bash
+cd backend && ./mvnw verify -Pcoverage -Dtest='!MarketplaceApplicationTests'
+cd frontend && npm run test:coverage
+```
+
 Os testes incluem `RecordJsonTest`, que valida o contrato JSON dos DTOs de apresentação (records) sem precisar de MongoDB, e o teste de contexto, que usa `src/test/resources/application-test.properties` e espera um MongoDB em `localhost:27017/capstone_test`. O MongoDB do Compose possui autenticação habilitada; nesse caso, ajuste a URI de teste ou utilize Testcontainers (as dependências já estão declaradas no `pom.xml`).
 
 ## Variáveis de ambiente
@@ -360,7 +373,7 @@ Itens fora do escopo atual do fluxo de aprovação de vendedor, registrados para
 4. **Papel `MODERATOR`:** separar "aprovar contas" de "moderar conteúdo" com `hasAnyRole(ADMIN, MODERATOR)`, seed próprio e matriz de permissões — somente se o produto passar a exigir segregação.
 5. **Integridade concorrente:** índice único parcial para uma solicitação `PENDING` por `userId`, após deduplicar dados existentes.
 6. **Limpeza de vocabulário:** remover `BUYER` do validador e alinhar `CONSUMER`/`SELLER`/`ADMIN` em contratos, Postman e documentação (`docs/API_CONTRACTS.md`, `frontend/docs/CONTRATOS_API.md`).
-7. **Atualização da coleção Postman:** regenerar via `frontend/docs/api/scripts/generate-collections.mjs` incluindo os endpoints admin e `GET /seller-applications/me`.
+7. **Atualização da coleção Postman:** concluída via `frontend/docs/api/scripts/generate-collections.mjs`, incluindo endpoints admin, `GET /seller-applications/me`, imagens, avaliações e execução automatizada com Newman (`npm run test:api`).
 8. **Auditoria central:** coleção de eventos de decisão (quem aprovou/rejeitou, quando e motivo) para relatórios, em vez de campos esparsos na solicitação.
 9. **Alternativas de aprovação:** aprovação imediata, código de convite, verificação por e-mail/telefone, autoaprovação com restrições ou SLA — reavaliar se o fluxo humano se tornar gargalo.
 10. **Documentação geral desatualizada:** o README raiz ainda afirma que os services são stubs (seção "Estado atual da implementação"); corrigir em commit separado.

@@ -4,7 +4,7 @@
   "private": true,
   "description": "Frontend do Capstone Marketplace (Next.js + TypeScript, MVVM + Clean Architecture)",
   "engines": {
-    "node": ">=20.9.0"
+    "node": ">=22.0.0"
   },
   "scripts": {
     "dev": "next dev",
@@ -15,6 +15,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:api": "newman run docs/api/postman/NordeShopping.postman_collection.json -e docs/api/postman/NordeShopping-CI.postman_environment.json --reporters cli,json --reporter-json-export newman-results.json",
+    "test:api:local": "newman run docs/api/postman/NordeShopping.postman_collection.json -e docs/api/postman/NordeShopping-Local.postman_environment.json",
+    "test:coverage": "vitest run --coverage",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
@@ -35,9 +38,11 @@
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "@vitest/coverage-v8": "5.0.5",
     "eslint": "^9.39.0",
     "eslint-config-next": "16.4.3",
     "eslint-config-prettier": "^10.1.8",
+    "newman": "^6.2.3",
     "postcss": "^8.5.6",
     "prettier": "^3.9.10",
     "tailwindcss": "^4.3.3",
