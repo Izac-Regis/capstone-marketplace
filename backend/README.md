@@ -153,6 +153,17 @@ O build utiliza:
 ./mvnw test
 ```
 
+### Cobertura
+
+```bash
+./mvnw verify -Pcoverage -Dtest='!MarketplaceApplicationTests'
+```
+
+O perfil `coverage` ativa o JaCoCo, gera `target/site/jacoco/index.html` (além de XML/CSV) e falha
+se a cobertura cair abaixo de **25% de instruções**, **40% de branches**, **25% de linhas**,
+**35% de complexidade** ou **25% de métodos**. `MarketplaceApplicationTests` é excluído porque
+exige um MongoDB local sem autenticação; o restante da suíte usa Testcontainers.
+
 ## Lint
 
 ```bash

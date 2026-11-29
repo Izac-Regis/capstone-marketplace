@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import * as prettier from "prettier";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const apiDir = resolve(__dirname, "..");
@@ -12,12 +13,17 @@ mkdirSync(insomniaDir, { recursive: true });
 
 const now = () => new Date().toISOString();
 
+const writeJson = async (file, value) => {
+  const config = await prettier.resolveConfig(file);
+  const json = `${JSON.stringify(value, null, 2)}\n`;
+  const formatted = await prettier.format(json, { ...config, filepath: file });
+  writeFileSync(file, formatted);
+};
+
 const status = (code) =>
-  [
-    `pm.test("Status ${code}", function () {`,
-    `  pm.response.to.have.status(${code});`,
-    "});",
-  ].join("\n");
+  [`pm.test("Status ${code}", function () {`, `  pm.response.to.have.status(${code});`, "});"].join(
+    "\n",
+  );
 
 const pagination = [
   'pm.test("Resposta paginada", function () {',
@@ -37,6 +43,29 @@ const errorShape = [
   '  pm.expect(json).to.have.property("message");',
   '  pm.expect(json).to.have.property("timestamp");',
   '  pm.expect(json).to.have.property("path");',
+  "});",
+].join("\n");
+
+const jsonApiPagination = [
+  'pm.test("Resposta JSON:API paginada", function () {',
+  "  const json = pm.response.json();",
+  '  pm.expect(json).to.have.property("data").that.is.an("array");',
+  '  pm.expect(json).to.have.property("meta").that.is.an("object");',
+  '  pm.expect(json.meta).to.have.property("totalItems");',
+  '  pm.expect(json.meta).to.have.property("totalPages");',
+  '  pm.expect(json.meta).to.have.property("currentPage");',
+  '  pm.expect(json.meta).to.have.property("pageSize");',
+  '  pm.expect(json).to.have.property("links").that.is.an("object");',
+  "});",
+].join("\n");
+
+const jsonApiErrorShape = [
+  'pm.test("Erro JSON:API padronizado", function () {',
+  "  const json = pm.response.json();",
+  '  pm.expect(json).to.have.property("errors").that.is.an("array");',
+  '  pm.expect(json.errors[0]).to.have.property("status");',
+  '  pm.expect(json.errors[0]).to.have.property("title");',
+  '  pm.expect(json.errors[0]).to.have.property("detail");',
   "});",
 ].join("\n");
 
@@ -61,7 +90,7 @@ const scripts = {
     "const json = pm.response.json();",
     'pm.test("Token Bearer retornado", function () {',
     '  pm.expect(json.token).to.be.a("string");',
-    '  pm.expect(json.token.length).to.be.greaterThan(0);',
+    "  pm.expect(json.token.length).to.be.greaterThan(0);",
     '  pm.expect(json.tipoToken).to.eql("Bearer");',
     '  pm.expect(json.expiresIn).to.be.a("string");',
     '  pm.expect(json.user).to.be.an("object");',
@@ -76,7 +105,7 @@ const scripts = {
     "const json = pm.response.json();",
     'pm.test("Token Bearer retornado", function () {',
     '  pm.expect(json.token).to.be.a("string");',
-    '  pm.expect(json.token.length).to.be.greaterThan(0);',
+    "  pm.expect(json.token.length).to.be.greaterThan(0);",
     '  pm.expect(json.tipoToken).to.eql("Bearer");',
     '  pm.expect(json.expiresIn).to.be.a("string");',
     '  pm.expect(json.user).to.be.an("object");',
@@ -101,10 +130,18 @@ const scripts = {
   ].join("\n"),
   productsListTests: [
     status(200),
-    pagination,
+    jsonApiPagination,
     "const json = pm.response.json();",
-    "if (!pm.variables.get(\"productId\") && json.content && json.content.length) {",
-    '  pm.environment.set("productId", json.content[0].id);',
+    'pm.test("Produto com dados de avaliacao", function () {',
+    "  if (json.data.length) {",
+    '    pm.expect(json.data[0].attributes.ratingCount).to.be.a("number");',
+    "    if (json.data[0].attributes.ratingAverage !== undefined) {",
+    '      pm.expect(json.data[0].attributes.ratingAverage).to.be.a("number");',
+    "    }",
+    "  }",
+    "});",
+    'if (!pm.variables.get("productId") && json.data && json.data.length) {',
+    '  pm.environment.set("productId", json.data[0].id);',
     "}",
   ].join("\n"),
   createProductTests: [
@@ -167,6 +204,169 @@ const scripts = {
     '  pm.expect(json.code).to.eql("VALIDATION_ERROR");',
     "});",
   ].join("\n"),
+  jsonApiInvalidQueryTests: [status(400), jsonApiErrorShape].join("\n"),
+  forbiddenAdminTests: [
+    status(403),
+    errorShape,
+    'pm.test("Motivo ADMIN_ROLE_REQUIRED", function () {',
+    '  pm.expect(pm.response.json().code).to.eql("ADMIN_ROLE_REQUIRED");',
+    "});",
+  ].join("\n"),
+  alreadyReviewedTests: [
+    status(409),
+    errorShape,
+    'pm.test("Solicitacao ja revisada", function () {',
+    '  pm.expect(pm.response.json().code).to.eql("SELLER_APPLICATION_ALREADY_REVIEWED");',
+    "});",
+  ].join("\n"),
+  loginAdminTests: [
+    status(200),
+    "const json = pm.response.json();",
+    'pm.test("Token ADMIN retornado", function () {',
+    '  pm.expect(json.token).to.be.a("string");',
+    '  pm.expect(json.tipoToken).to.eql("Bearer");',
+    '  pm.expect(json.user.role).to.eql("ADMIN");',
+    "});",
+    'pm.environment.set("adminToken", json.token);',
+  ].join("\n"),
+  loginApplicantTests: [
+    status(200),
+    "const json = pm.response.json();",
+    'pm.test("Token do solicitante retornado", function () {',
+    '  pm.expect(json.token).to.be.a("string");',
+    '  pm.expect(json.user.role).to.eql("CONSUMER");',
+    "});",
+    'pm.environment.set("applicantToken", json.token);',
+    "if (json.user && json.user.id) {",
+    '  pm.environment.set("applicantId", json.user.id);',
+    "}",
+  ].join("\n"),
+  loginRejectedApplicantTests: [
+    status(200),
+    "const json = pm.response.json();",
+    'pm.environment.set("rejectedToken", json.token);',
+    "if (json.user && json.user.id) {",
+    '  pm.environment.set("rejectedUserId", json.user.id);',
+    "}",
+  ].join("\n"),
+  loginNewSellerTests: [
+    status(200),
+    "const json = pm.response.json();",
+    'pm.test("Solicitante promovido a SELLER", function () {',
+    '  pm.expect(json.user.role).to.eql("SELLER");',
+    "});",
+    'pm.environment.set("newSellerToken", json.token);',
+  ].join("\n"),
+  registerApplicantPre: [
+    "const runId = Date.now().toString();",
+    'pm.environment.set("runId", runId);',
+    'pm.environment.set("applicantEmail", "applicant+" + runId + "@example.com");',
+    'pm.environment.set("categoryName", "Categoria " + runId);',
+  ].join("\n"),
+  registerApplicantTests: [
+    status(201),
+    "const json = pm.response.json();",
+    'pm.test("Solicitante criado como CONSUMER", function () {',
+    '  pm.expect(json.role).to.eql("CONSUMER");',
+    "});",
+    'pm.environment.set("applicantId", json.id);',
+  ].join("\n"),
+  registerRejectedPre: [
+    "const runId = Date.now().toString();",
+    'pm.environment.set("rejectedEmail", "rejected+" + runId + "@example.com");',
+  ].join("\n"),
+  registerRejectedTests: [
+    status(201),
+    "const json = pm.response.json();",
+    'pm.environment.set("rejectedUserId", json.id);',
+  ].join("\n"),
+  createApplicationTests: [
+    status(201),
+    "const json = pm.response.json();",
+    'pm.test("Solicitacao pendente", function () {',
+    '  pm.expect(json.status).to.eql("PENDING");',
+    '  pm.expect(json.storeName).to.be.a("string");',
+    "});",
+    'pm.environment.set("applicationId", json.id);',
+  ].join("\n"),
+  createRejectedApplicationTests: [
+    status(201),
+    "const json = pm.response.json();",
+    'pm.environment.set("rejectedApplicationId", json.id);',
+  ].join("\n"),
+  myApplicationTests: [
+    status(200),
+    "const json = pm.response.json();",
+    'pm.test("Minha solicitacao pendente", function () {',
+    '  pm.expect(json.id).to.eql(pm.variables.get("applicationId"));',
+    '  pm.expect(json.status).to.eql("PENDING");',
+    "});",
+  ].join("\n"),
+  myApprovedApplicationTests: [
+    status(200),
+    'pm.test("Solicitacao aprovada", function () {',
+    '  pm.expect(pm.response.json().status).to.eql("APPROVED");',
+    "});",
+  ].join("\n"),
+  applicationsListTests: [status(200), pagination].join("\n"),
+  approveTests: [
+    status(200),
+    'pm.test("Solicitacao aprovada", function () {',
+    '  pm.expect(pm.response.json().status).to.eql("APPROVED");',
+    "});",
+  ].join("\n"),
+  rejectTests: [
+    status(200),
+    "const json = pm.response.json();",
+    'pm.test("Solicitacao rejeitada com motivo", function () {',
+    '  pm.expect(json.status).to.eql("REJECTED");',
+    '  pm.expect(json.rejectionReason).to.eql("Documentacao incompleta");',
+    "});",
+  ].join("\n"),
+  categoriesTests: [
+    status(200),
+    'pm.test("Categorias seedadas", function () {',
+    "  const json = pm.response.json();",
+    '  pm.expect(json).to.be.an("array");',
+    "  pm.expect(json.length).to.be.greaterThan(0);",
+    "});",
+  ].join("\n"),
+  createCategoryTests: [
+    status(201),
+    "const json = pm.response.json();",
+    'pm.test("Categoria criada", function () {',
+    '  pm.expect(json.id).to.be.a("string");',
+    '  pm.expect(json.slug).to.be.a("string");',
+    "});",
+  ].join("\n"),
+  productDetailTests: [
+    status(200),
+    "const json = pm.response.json();",
+    'pm.test("Detalhe com avaliacao agregada", function () {',
+    '  pm.expect(json.seller).to.be.an("object");',
+    '  pm.expect(json.ratingCount).to.be.a("number");',
+    "  if (json.ratingAverage !== undefined) {",
+    '    pm.expect(json.ratingAverage).to.be.a("number");',
+    "  }",
+    "});",
+  ].join("\n"),
+  uploadImagesTests: [
+    status(201),
+    "const json = pm.response.json();",
+    'pm.test("Imagem enviada", function () {',
+    '  pm.expect(json.images).to.be.an("array");',
+    "  pm.expect(json.images.length).to.be.greaterThan(0);",
+    "});",
+    'pm.environment.set("imageUrl", json.images[0]);',
+  ].join("\n"),
+  sellerOrderDetailTests: [
+    status(200),
+    "const json = pm.response.json();",
+    'pm.test("Detalhe isolado do vendedor", function () {',
+    '  pm.expect(json.requestId).to.eql(pm.variables.get("orderId"));',
+    '  pm.expect(json.sellerItems).to.be.an("array");',
+    "});",
+  ].join("\n"),
 };
 
 const insomniaScripts = {
@@ -196,8 +396,8 @@ const insomniaScripts = {
   ].join("\n"),
   productsListAfter: [
     "const json = await insomnia.response.json();",
-    "if (!insomnia.environment.get(\"productId\") && json.content && json.content.length) {",
-    '  insomnia.environment.set("productId", json.content[0].id);',
+    'if (!insomnia.environment.get("productId") && json.data && json.data.length) {',
+    '  insomnia.environment.set("productId", json.data[0].id);',
     "}",
   ].join("\n"),
   createProductAfter: [
@@ -212,6 +412,50 @@ const insomniaScripts = {
   createReviewAfter: [
     "const json = await insomnia.response.json();",
     'insomnia.environment.set("reviewId", json.id);',
+  ].join("\n"),
+  loginAdminAfter: [
+    "const json = await insomnia.response.json();",
+    'insomnia.environment.set("adminToken", json.token);',
+  ].join("\n"),
+  loginApplicantAfter: [
+    "const json = await insomnia.response.json();",
+    'insomnia.environment.set("applicantToken", json.token);',
+    "if (json.user && json.user.id) {",
+    '  insomnia.environment.set("applicantId", json.user.id);',
+    "}",
+  ].join("\n"),
+  loginRejectedApplicantAfter: [
+    "const json = await insomnia.response.json();",
+    'insomnia.environment.set("rejectedToken", json.token);',
+    "if (json.user && json.user.id) {",
+    '  insomnia.environment.set("rejectedUserId", json.user.id);',
+    "}",
+  ].join("\n"),
+  registerApplicantAfter: [
+    "const json = await insomnia.response.json();",
+    'insomnia.environment.set("applicantId", json.id);',
+  ].join("\n"),
+  registerRejectedAfter: [
+    "const json = await insomnia.response.json();",
+    'insomnia.environment.set("rejectedUserId", json.id);',
+  ].join("\n"),
+  createApplicationAfter: [
+    "const json = await insomnia.response.json();",
+    'insomnia.environment.set("applicationId", json.id);',
+  ].join("\n"),
+  createRejectedApplicationAfter: [
+    "const json = await insomnia.response.json();",
+    'insomnia.environment.set("rejectedApplicationId", json.id);',
+  ].join("\n"),
+  uploadImagesAfter: [
+    "const json = await insomnia.response.json();",
+    "if (json.images && json.images.length) {",
+    '  insomnia.environment.set("imageUrl", json.images[0]);',
+    "}",
+  ].join("\n"),
+  createCategoryAfter: [
+    "const json = await insomnia.response.json();",
+    'insomnia.environment.set("categoryId", json.id);',
   ].join("\n"),
 };
 
@@ -260,10 +504,181 @@ const folders = [
         postmanTests: scripts.loginSellerTests,
         insomniaAfterResponse: insomniaScripts.loginSellerAfter,
       },
+      {
+        name: "Login administrador",
+        method: "POST",
+        path: "/v1/auth/login",
+        auth: "none",
+        description:
+          "Publico. Requer o ADMIN semeado pelo perfil dev ou por ADMIN_EMAIL/ADMIN_PASSWORD. Salva adminToken.",
+        body: { email: "{{adminEmail}}", password: "{{adminPassword}}" },
+        postmanTests: scripts.loginAdminTests,
+        insomniaAfterResponse: insomniaScripts.loginAdminAfter,
+      },
     ],
   },
   {
-    name: "01 - Usuarios",
+    name: "01 - Solicitacoes e Admin",
+    description:
+      "Fluxo completo de solicitacao de vendedor, aprovacao/rejeicao ADMIN e categorias.",
+    requests: [
+      {
+        name: "Cadastrar solicitante",
+        method: "POST",
+        path: "/v1/users",
+        auth: "none",
+        description: "Publico. Gera e-mail unico para o solicitante aprovado.",
+        body: {
+          name: "{{applicantName}}",
+          email: "{{applicantEmail}}",
+          password: "{{applicantPassword}}",
+        },
+        postmanPreRequest: scripts.registerApplicantPre,
+        postmanTests: scripts.registerApplicantTests,
+        insomniaPreRequest: insomniaScripts.registerPre,
+        insomniaAfterResponse: insomniaScripts.registerApplicantAfter,
+      },
+      {
+        name: "Login solicitante",
+        method: "POST",
+        path: "/v1/auth/login",
+        auth: "none",
+        description: "Publico. Salva applicantToken e applicantId.",
+        body: { email: "{{applicantEmail}}", password: "{{applicantPassword}}" },
+        postmanTests: scripts.loginApplicantTests,
+        insomniaAfterResponse: insomniaScripts.loginApplicantAfter,
+      },
+      {
+        name: "Solicitar papel de vendedor",
+        method: "POST",
+        path: "/v1/seller-applications",
+        auth: "applicant",
+        description: "Autenticado. Cria solicitacao PENDING e salva applicationId.",
+        body: {
+          storeName: "Loja {{runId}}",
+          description: "Solicitacao automatizada via Newman",
+        },
+        postmanTests: scripts.createApplicationTests,
+        insomniaAfterResponse: insomniaScripts.createApplicationAfter,
+      },
+      {
+        name: "Minha solicitacao",
+        method: "GET",
+        path: "/v1/seller-applications/me",
+        auth: "applicant",
+        description: "Autenticado. Confirma a solicitacao PENDING do solicitante.",
+        postmanTests: scripts.myApplicationTests,
+      },
+      {
+        name: "Cadastrar solicitante (rejeicao)",
+        method: "POST",
+        path: "/v1/users",
+        auth: "none",
+        description: "Publico. Gera e-mail unico para a solicitacao que sera rejeitada.",
+        body: {
+          name: "Solicitante Rejeitado",
+          email: "{{rejectedEmail}}",
+          password: "{{rejectedPassword}}",
+        },
+        postmanPreRequest: scripts.registerRejectedPre,
+        postmanTests: scripts.registerRejectedTests,
+        insomniaPreRequest: insomniaScripts.registerPre,
+        insomniaAfterResponse: insomniaScripts.registerRejectedAfter,
+      },
+      {
+        name: "Login solicitante (rejeicao)",
+        method: "POST",
+        path: "/v1/auth/login",
+        auth: "none",
+        description: "Publico. Salva rejectedToken.",
+        body: { email: "{{rejectedEmail}}", password: "{{rejectedPassword}}" },
+        postmanTests: scripts.loginRejectedApplicantTests,
+        insomniaAfterResponse: insomniaScripts.loginRejectedApplicantAfter,
+      },
+      {
+        name: "Solicitar papel de vendedor (rejeicao)",
+        method: "POST",
+        path: "/v1/seller-applications",
+        auth: "rejected",
+        description: "Autenticado. Cria a solicitacao que sera rejeitada.",
+        body: {
+          storeName: "Loja Rejeitada {{runId}}",
+          description: "Solicitacao automatizada via Newman",
+        },
+        postmanTests: scripts.createRejectedApplicationTests,
+        insomniaAfterResponse: insomniaScripts.createRejectedApplicationAfter,
+      },
+      {
+        name: "Listar solicitacoes (ADMIN)",
+        method: "GET",
+        path: "/v1/admin/seller-applications",
+        auth: "admin",
+        description: "Requer ADMIN. Lista solicitacoes com filtro, paginacao e ordem.",
+        query: [
+          { key: "status", value: "PENDING", description: "PENDING/APPROVED/REJECTED" },
+          ...pageQuery,
+        ],
+        postmanTests: scripts.applicationsListTests,
+      },
+      {
+        name: "Aprovar solicitacao (ADMIN)",
+        method: "PATCH",
+        path: "/v1/admin/seller-applications/{{applicationId}}/approve",
+        auth: "admin",
+        description: "Requer ADMIN. Concede papel SELLER ao solicitante.",
+        postmanTests: scripts.approveTests,
+      },
+      {
+        name: "Login novo vendedor",
+        method: "POST",
+        path: "/v1/auth/login",
+        auth: "none",
+        description: "Publico. Confirma que a aprovacao concedeu o papel SELLER.",
+        body: { email: "{{applicantEmail}}", password: "{{applicantPassword}}" },
+        postmanTests: scripts.loginNewSellerTests,
+      },
+      {
+        name: "Minha solicitacao aprovada",
+        method: "GET",
+        path: "/v1/seller-applications/me",
+        auth: "newSeller",
+        description: "Autenticado. Confirma status APPROVED pelo proprio solicitante.",
+        postmanTests: scripts.myApprovedApplicationTests,
+      },
+      {
+        name: "Rejeitar solicitacao (ADMIN)",
+        method: "PATCH",
+        path: "/v1/admin/seller-applications/{{rejectedApplicationId}}/reject",
+        auth: "admin",
+        description: "Requer ADMIN. Rejeita com motivo e salva o estado REJECTED.",
+        body: { reason: "Documentacao incompleta" },
+        postmanTests: scripts.rejectTests,
+      },
+      {
+        name: "Listar categorias",
+        method: "GET",
+        path: "/v1/categories",
+        auth: "none",
+        description: "Publico. Lista as categorias seedadas.",
+        postmanTests: scripts.categoriesTests,
+      },
+      {
+        name: "Criar categoria (ADMIN)",
+        method: "POST",
+        path: "/v1/admin/categories",
+        auth: "admin",
+        description: "Requer ADMIN. Cria categoria unica por execucao.",
+        body: {
+          name: "{{categoryName}}",
+          description: "Categoria criada pela automacao",
+        },
+        postmanTests: scripts.createCategoryTests,
+        insomniaAfterResponse: insomniaScripts.createCategoryAfter,
+      },
+    ],
+  },
+  {
+    name: "02 - Usuarios",
     description: "Manutencao do perfil do usuario autenticado.",
     requests: [
       {
@@ -283,20 +698,10 @@ const folders = [
         body: { name: "Comprador Atualizado" },
         postmanTests: scripts.updateProfileTests,
       },
-      {
-        name: "Atualizar senha",
-        method: "PATCH",
-        path: "/v1/users/me/password",
-        auth: "buyer",
-        description:
-          "Autenticado. Altera a senha do comprador. Executar de forma consciente: se rodar Login sem Cadastrar depois, use a senha nova.",
-        body: { password: "NovaSenha@123" },
-        postmanTests: status(200),
-      },
     ],
   },
   {
-    name: "02 - Produtos",
+    name: "03 - Produtos",
     description: "Catalogo publico e gestao de produtos pelo vendedor autenticado.",
     requests: [
       {
@@ -304,12 +709,13 @@ const folders = [
         method: "GET",
         path: "/v1/products",
         auth: "none",
-        description: "Publico. Lista produtos ativos com estoque maior que zero.",
+        description: "Publico. Lista produtos ativos com filtros JSON:API e resposta JSON:API.",
         query: [
-          { key: "search", value: "", description: "Busca textual" },
-          { key: "sellerId", value: "{{sellerId}}", description: "Filtro por vendedor" },
-          ...pageQuery,
-          { key: "sort", value: "name,asc", description: "Ordenacao" },
+          { key: "filter[name]", value: "", description: "Busca textual" },
+          { key: "filter[sellerId]", value: "{{sellerId}}", description: "Filtro por vendedor" },
+          { key: "page[number]", value: "1", description: "Pagina (base 1)" },
+          { key: "page[size]", value: "20", description: "Tamanho da pagina (1 a 100)" },
+          { key: "sort", value: "-createdAt", description: "Ordenacao; - indica descendente" },
         ],
         postmanTests: scripts.productsListTests,
         insomniaAfterResponse: insomniaScripts.productsListAfter,
@@ -319,8 +725,8 @@ const folders = [
         method: "GET",
         path: "/v1/products/{{productId}}",
         auth: "none",
-        description: "Publico. Detalha o produto criado na pasta anterior.",
-        postmanTests: status(200),
+        description: "Publico. Detalha o produto e valida ratingAverage/ratingCount.",
+        postmanTests: scripts.productDetailTests,
       },
       {
         name: "Criar produto",
@@ -336,6 +742,23 @@ const folders = [
         },
         postmanTests: scripts.createProductTests,
         insomniaAfterResponse: insomniaScripts.createProductAfter,
+      },
+      {
+        name: "Enviar imagem do produto",
+        method: "POST",
+        path: "/v1/products/{{productId}}/images",
+        auth: "seller",
+        description: "Requer SELLER. Envia o fixture PNG como campo files e salva imageUrl.",
+        formData: [
+          {
+            key: "files",
+            type: "file",
+            src: "{{imagePath}}",
+            description: "PNG de teste",
+          },
+        ],
+        postmanTests: scripts.uploadImagesTests,
+        insomniaAfterResponse: insomniaScripts.uploadImagesAfter,
       },
       {
         name: "Substituir produto (PUT)",
@@ -364,7 +787,7 @@ const folders = [
     ],
   },
   {
-    name: "03 - Favoritos",
+    name: "04 - Favoritos",
     description: "Produtos favoritos do comprador autenticado.",
     requests: [
       {
@@ -387,8 +810,8 @@ const folders = [
     ],
   },
   {
-    name: "04 - Carrinho",
-    description: "Carrinho do comprador autenticado. O DELETE fica na pasta 08 - Cleanup.",
+    name: "05 - Carrinho",
+    description: "Carrinho do comprador autenticado. O DELETE fica na pasta 09 - Cleanup.",
     requests: [
       {
         name: "Consultar carrinho",
@@ -419,7 +842,7 @@ const folders = [
     ],
   },
   {
-    name: "05 - Pedidos",
+    name: "06 - Pedidos",
     description: "Checkout simulado e consulta de pedidos do comprador e do vendedor.",
     requests: [
       {
@@ -427,8 +850,7 @@ const folders = [
         method: "POST",
         path: "/v1/orders/checkout",
         auth: "buyer",
-        description:
-          "Autenticado. Exige itens no carrinho. Salva orderId. Retorna 201.",
+        description: "Autenticado. Exige itens no carrinho. Salva orderId. Retorna 201.",
         body: { paymentMethod: "{{paymentMethod}}" },
         postmanTests: scripts.checkoutTests,
         insomniaAfterResponse: insomniaScripts.checkoutAfter,
@@ -459,10 +881,18 @@ const folders = [
         query: pageQuery,
         postmanTests: [status(200), pagination].join("\n"),
       },
+      {
+        name: "Detalhar pedido do vendedor",
+        method: "GET",
+        path: "/v1/orders/seller/{{orderId}}",
+        auth: "seller",
+        description: "Requer SELLER. Detalha apenas os itens pertinentes ao vendedor.",
+        postmanTests: scripts.sellerOrderDetailTests,
+      },
     ],
   },
   {
-    name: "06 - Avaliacoes",
+    name: "07 - Avaliacoes",
     description: "Avaliacoes publicas e votos de relevancia do comprador autenticado.",
     requests: [
       {
@@ -486,6 +916,19 @@ const folders = [
         insomniaAfterResponse: insomniaScripts.createReviewAfter,
       },
       {
+        name: "Listar produtos por nota minima",
+        method: "GET",
+        path: "/v1/products",
+        auth: "none",
+        description: "Publico. Valida o filtro JSON:API filter[minRating] apos a avaliacao.",
+        query: [
+          { key: "filter[minRating]", value: "1", description: "Nota minima (1 a 5)" },
+          { key: "page[number]", value: "1", description: "Pagina (base 1)" },
+          { key: "page[size]", value: "20", description: "Tamanho da pagina (1 a 100)" },
+        ],
+        postmanTests: [status(200), jsonApiPagination].join("\n"),
+      },
+      {
         name: "Marcar como relevante",
         method: "PUT",
         path: "/v1/reviews/{{reviewId}}/relevance",
@@ -496,7 +939,7 @@ const folders = [
     ],
   },
   {
-    name: "07 - Cenarios negativos",
+    name: "08 - Cenarios negativos",
     description: "Contratos de erro: autenticacao, autorizacao, validacao e conflito.",
     requests: [
       {
@@ -525,21 +968,47 @@ const folders = [
         postmanTests: scripts.forbiddenTests,
       },
       {
+        name: "Consumer em rota ADMIN",
+        method: "GET",
+        path: "/v1/admin/seller-applications",
+        auth: "buyer",
+        description: "Espera 403 ADMIN_ROLE_REQUIRED com token de CONSUMER.",
+        postmanTests: scripts.forbiddenAdminTests,
+      },
+      {
         name: "Produto inexistente",
         method: "GET",
         path: "/v1/products/produto-inexistente",
         auth: "none",
-        description: "Espera 404 apos a implementacao do ProductService.",
+        description: "Espera 404 com corpo de erro padronizado.",
         postmanTests: scripts.notFoundTests,
+      },
+      {
+        name: "Parametro invalido na listagem",
+        method: "GET",
+        path: "/v1/products",
+        auth: "none",
+        description: "Espera 400 JSON:API para parametro desconhecido.",
+        query: [{ key: "search", value: "invalido", description: "Parametro nao suportado" }],
+        postmanTests: scripts.jsonApiInvalidQueryTests,
       },
       {
         name: "E-mail duplicado",
         method: "POST",
         path: "/v1/users",
         auth: "none",
-        description: "Espera 409 usando o e-mail cadastrado na pasta 01.",
+        description: "Espera 409 usando o e-mail cadastrado em 00 - Preparacao e Auth.",
         body: { name: "Duplicado", email: "{{buyerEmail}}", password: "{{buyerPassword}}" },
         postmanTests: scripts.conflictTests,
+      },
+      {
+        name: "Solicitacao ja revisada",
+        method: "PATCH",
+        path: "/v1/admin/seller-applications/{{applicationId}}/reject",
+        auth: "admin",
+        description: "Espera 409 ao rejeitar solicitacao ja aprovada.",
+        body: { reason: "Dupla revisao" },
+        postmanTests: scripts.alreadyReviewedTests,
       },
       {
         name: "Payload invalido",
@@ -553,7 +1022,7 @@ const folders = [
     ],
   },
   {
-    name: "08 - Cleanup",
+    name: "09 - Cleanup",
     description:
       "Requisicoes destrutivas ao final da execucao: removem itens, favoritos, relevancia e inativam o produto.",
     requests: [
@@ -582,6 +1051,15 @@ const folders = [
         postmanTests: status(204),
       },
       {
+        name: "Remover imagem do produto",
+        method: "DELETE",
+        path: "/v1/products/{{productId}}/images",
+        auth: "seller",
+        description: "Requer SELLER. Remove a imagem enviada pela query url.",
+        query: [{ key: "url", value: "{{imageUrl}}", description: "URL exata da imagem" }],
+        postmanTests: status(200),
+      },
+      {
         name: "Inativar produto",
         method: "PATCH",
         path: "/v1/products/{{productId}}",
@@ -600,39 +1078,59 @@ const collectionVariables = {
   buyerEmail: "buyer@example.com",
   buyerPassword: "Senha@123",
   sellerName: "Vendedor Teste",
-  sellerEmail: "seller@example.com",
+  sellerEmail: "seller@marketplace.dev",
   sellerPassword: "Senha@123",
+  adminName: "Administrador",
+  adminEmail: "admin@marketplace.dev",
+  adminPassword: "Senha@123",
+  applicantName: "Solicitante Teste",
+  applicantEmail: "applicant@example.com",
+  applicantPassword: "Senha@123",
+  rejectedEmail: "rejected@example.com",
+  rejectedPassword: "Senha@123",
   buyerToken: "",
   sellerToken: "",
+  adminToken: "",
+  applicantToken: "",
+  rejectedToken: "",
+  newSellerToken: "",
   buyerId: "",
   sellerId: "",
+  applicantId: "",
+  rejectedUserId: "",
+  applicationId: "",
+  rejectedApplicationId: "",
   productId: "",
   reviewId: "",
   orderId: "",
+  imageUrl: "",
+  imagePath: "docs/api/fixtures/product.png",
   runId: "",
   productName: "Produto Teste",
+  categoryName: "Categoria Teste",
   page: "0",
   size: "20",
-  paymentMethod: "CARTAO_CREDITO_MOCK",
+  paymentMethod: "CREDIT_CARD_MOCK",
   invalidToken: "token-invalido",
 };
 
 const toInsomniaTemplate = (value) =>
-  String(value).replace(
-    /\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g,
-    (_, name) => `{{ _.${name} }}`,
-  );
+  String(value).replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_, name) => `{{ _.${name} }}`);
 
 const postmanUrl = (request) => {
   const queryString = (request.query || [])
-    .map((query) => `${query.key}=${query.value}`)
+    .map((query) => `${encodeURIComponent(query.key)}=${query.value}`)
     .join("&");
   const raw = `{{baseUrl}}${request.path}${queryString ? `?${queryString}` : ""}`;
-  const url = { raw };
+  const url = {
+    raw,
+    host: ["{{baseUrl}}"],
+    path: request.path.split("/").filter(Boolean),
+  };
 
   if (request.query && request.query.length > 0) {
     url.query = request.query.map((query) => ({
-      key: query.key,
+      key: encodeURIComponent(query.key),
       value: query.value,
       description: query.description || "",
     }));
@@ -649,14 +1147,32 @@ const postmanEvent = (listen, code) => ({
   },
 });
 
+const bearerTokens = {
+  buyer: "{{buyerToken}}",
+  seller: "{{sellerToken}}",
+  admin: "{{adminToken}}",
+  applicant: "{{applicantToken}}",
+  rejected: "{{rejectedToken}}",
+  newSeller: "{{newSellerToken}}",
+  invalid: "{{invalidToken}}",
+};
+
+const insomniaBearerTokens = {
+  buyer: "{{ _.buyerToken }}",
+  seller: "{{ _.sellerToken }}",
+  admin: "{{ _.adminToken }}",
+  applicant: "{{ _.applicantToken }}",
+  rejected: "{{ _.rejectedToken }}",
+  newSeller: "{{ _.newSellerToken }}",
+  invalid: "{{ _.invalidToken }}",
+};
+
 const postmanRequest = (request) => {
   const item = {
     name: request.name,
     request: {
       method: request.method,
-      header: request.body
-        ? [{ key: "Content-Type", value: "application/json" }]
-        : [],
+      header: request.body ? [{ key: "Content-Type", value: "application/json" }] : [],
       url: postmanUrl(request),
       description: request.description || "",
     },
@@ -671,17 +1187,25 @@ const postmanRequest = (request) => {
     };
   }
 
-  if (request.auth === "seller") {
-    item.request.auth = {
-      type: "bearer",
-      bearer: [{ key: "token", value: "{{sellerToken}}", type: "string" }],
+  if (request.formData) {
+    item.request.body = {
+      mode: "formdata",
+      formdata: request.formData.map((field) => ({
+        key: field.key,
+        type: field.type || "text",
+        value: field.value === undefined ? undefined : String(field.value),
+        src: field.src,
+        description: field.description || "",
+      })),
     };
-  } else if (request.auth === "none") {
+  }
+
+  if (request.auth === "none") {
     item.request.auth = { type: "noauth" };
-  } else if (request.auth === "invalid") {
+  } else if (bearerTokens[request.auth]) {
     item.request.auth = {
       type: "bearer",
-      bearer: [{ key: "token", value: "{{invalidToken}}", type: "string" }],
+      bearer: [{ key: "token", value: bearerTokens[request.auth], type: "string" }],
     };
   }
 
@@ -704,9 +1228,8 @@ const postmanCollection = {
     _postman_id: "5f2c1e9a-7b3d-4c8e-9a1f-2d6b8c4e0a11",
     name: "NordeShopping API",
     description:
-      "Colecao completa dos endpoints do NordeShopping. Fonte canonica: este arquivo e gerado por docs/api/scripts/generate-collections.mjs. Consulte docs/api/README.md para seed do vendedor e ordem de execucao.",
-    schema:
-      "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+      "Colecao completa dos endpoints do NordeShopping, incluindo admin, solicitacoes de vendedor, imagens, avaliacoes e cenarios negativos. Fonte canonica: docs/api/scripts/generate-collections.mjs. Executavel com Newman; consulte docs/api/README.md.",
+    schema: "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
   },
   item: folders.map((folder) => ({
     name: folder.name,
@@ -727,14 +1250,12 @@ const postmanCollection = {
 const postmanEnvironment = (name, id, overrides = {}) => ({
   id,
   name,
-  values: Object.entries({ ...collectionVariables, ...overrides }).map(
-    ([key, value]) => ({
-      key,
-      value: String(value),
-      type: "default",
-      enabled: true,
-    }),
-  ),
+  values: Object.entries({ ...collectionVariables, ...overrides }).map(([key, value]) => ({
+    key,
+    value: String(value),
+    type: "default",
+    enabled: true,
+  })),
   _postman_variable_scope: "environment",
   _postman_exported_at: now(),
   _postman_exported_using: "NordeShopping collection generator",
@@ -771,14 +1292,25 @@ const insomniaRequest = (request, folderId, index) => {
       ? {}
       : {
           type: "bearer",
-          token:
-            request.auth === "seller"
-              ? "{{ _.sellerToken }}"
-              : request.auth === "invalid"
-                ? "{{ _.invalidToken }}"
-                : "{{ _.buyerToken }}",
+          token: insomniaBearerTokens[request.auth] || "{{ _.buyerToken }}",
           prefix: "",
         };
+
+  const body = request.formData
+    ? {
+        mimeType: "multipart/form-data",
+        params: request.formData.map((field) => ({
+          name: field.key,
+          value: field.src || field.value || "",
+          type: field.type || "text",
+        })),
+      }
+    : request.body
+      ? {
+          mimeType: "application/json",
+          text: toInsomniaTemplate(JSON.stringify(request.body, null, 2)),
+        }
+      : {};
 
   return {
     _id: `req_${String(index).padStart(3, "0")}`,
@@ -789,12 +1321,7 @@ const insomniaRequest = (request, folderId, index) => {
     name: request.name,
     description: request.description || "",
     method: request.method,
-    body: request.body
-      ? {
-          mimeType: "application/json",
-          text: toInsomniaTemplate(JSON.stringify(request.body, null, 2)),
-        }
-      : {},
+    body,
     parameters: (request.query || []).map((query, queryIndex) => ({
       id: `pair_${String(index).padStart(3, "0")}_${queryIndex}`,
       name: query.key,
@@ -846,9 +1373,7 @@ folders.forEach((folder, folderIndex) => {
   insomniaResources.push(group);
   folder.requests.forEach((request, requestIndex) => {
     const globalIndex = folderIndex * 100 + requestIndex;
-    insomniaResources.push(
-      insomniaRequest(request, group._id, globalIndex),
-    );
+    insomniaResources.push(insomniaRequest(request, group._id, globalIndex));
   });
 });
 
@@ -860,36 +1385,20 @@ const insomniaExport = {
   resources: insomniaResources,
 };
 
-writeFileSync(
-  resolve(postmanDir, "NordeShopping.postman_collection.json"),
-  `${JSON.stringify(postmanCollection, null, 2)}\n`,
-);
-writeFileSync(
+await writeJson(resolve(postmanDir, "NordeShopping.postman_collection.json"), postmanCollection);
+await writeJson(
   resolve(postmanDir, "NordeShopping-Local.postman_environment.json"),
-  `${JSON.stringify(
-    postmanEnvironment(
-      "NordeShopping - Local",
-      "a1b2c3d4-0000-4000-8000-000000000001",
-    ),
-    null,
-    2,
-  )}\n`,
+  postmanEnvironment("NordeShopping - Local", "a1b2c3d4-0000-4000-8000-000000000001"),
 );
-writeFileSync(
+await writeJson(
   resolve(postmanDir, "NordeShopping-CI.postman_environment.json"),
-  `${JSON.stringify(
-    postmanEnvironment(
-      "NordeShopping - CI",
-      "a1b2c3d4-0000-4000-8000-000000000002",
-      { buyerEmail: "buyer-ci@example.com", sellerEmail: "seller-ci@example.com" },
-    ),
-    null,
-    2,
-  )}\n`,
+  postmanEnvironment("NordeShopping - CI", "a1b2c3d4-0000-4000-8000-000000000002", {
+    buyerEmail: "buyer-ci@example.com",
+    sellerEmail: "seller@marketplace.dev",
+    adminEmail: "admin@marketplace.dev",
+    imagePath: "docs/api/fixtures/product.png",
+  }),
 );
-writeFileSync(
-  resolve(insomniaDir, "NordeShopping.insomnia.json"),
-  `${JSON.stringify(insomniaExport, null, 2)}\n`,
-);
+await writeJson(resolve(insomniaDir, "NordeShopping.insomnia.json"), insomniaExport);
 
 console.log("Colecoes geradas em docs/api/postman e docs/api/insomnia.");

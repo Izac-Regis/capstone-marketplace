@@ -1,14 +1,14 @@
 {
   "_type": "export",
   "__export_format": 4,
-  "__export_date": "2026-11-23T17:30:19.571Z",
+  "__export_date": "2026-11-28T23:11:26.799Z",
   "__export_source": "insomnia.desktop.app:nordeshopping-generator",
   "resources": [
     {
       "_id": "wrk_nordeshopping",
       "parentId": null,
-      "modified": 1795455019569,
-      "created": 1795455019569,
+      "modified": 1795907486795,
+      "created": 1795907486795,
       "name": "NordeShopping API",
       "description": "Colecao Insomnia gerada a partir da colecao Postman. Use o ambiente Local. Consulte docs/api/README.md.",
       "scope": "collection",
@@ -17,8 +17,8 @@
     {
       "_id": "env_nordeshopping_local",
       "parentId": "wrk_nordeshopping",
-      "modified": 1795455019569,
-      "created": 1795455019569,
+      "modified": 1795907486795,
+      "created": 1795907486795,
       "name": "Local",
       "data": {
         "baseUrl": "http://localhost:8080/api",
@@ -26,20 +26,39 @@
         "buyerEmail": "buyer@example.com",
         "buyerPassword": "Senha@123",
         "sellerName": "Vendedor Teste",
-        "sellerEmail": "seller@example.com",
+        "sellerEmail": "seller@marketplace.dev",
         "sellerPassword": "Senha@123",
+        "adminName": "Administrador",
+        "adminEmail": "admin@marketplace.dev",
+        "adminPassword": "Senha@123",
+        "applicantName": "Solicitante Teste",
+        "applicantEmail": "applicant@example.com",
+        "applicantPassword": "Senha@123",
+        "rejectedEmail": "rejected@example.com",
+        "rejectedPassword": "Senha@123",
         "buyerToken": "",
         "sellerToken": "",
+        "adminToken": "",
+        "applicantToken": "",
+        "rejectedToken": "",
+        "newSellerToken": "",
         "buyerId": "",
         "sellerId": "",
+        "applicantId": "",
+        "rejectedUserId": "",
+        "applicationId": "",
+        "rejectedApplicationId": "",
         "productId": "",
         "reviewId": "",
         "orderId": "",
+        "imageUrl": "",
+        "imagePath": "docs/api/fixtures/product.png",
         "runId": "",
         "productName": "Produto Teste",
+        "categoryName": "Categoria Teste",
         "page": "0",
         "size": "20",
-        "paymentMethod": "CARTAO_CREDITO_MOCK",
+        "paymentMethod": "CREDIT_CARD_MOCK",
         "invalidToken": "token-invalido"
       },
       "dataPropertyOrder": null,
@@ -51,8 +70,8 @@
     {
       "_id": "fld_00",
       "parentId": "wrk_nordeshopping",
-      "modified": 1795455019569,
-      "created": 1795455019569,
+      "modified": 1795907486795,
+      "created": 1795907486795,
       "name": "00 - Preparacao e Auth",
       "description": "Cadastro do comprador e login dos usuarios comprador e vendedor. Captura os tokens usados nas demais pastas.",
       "environment": {},
@@ -63,8 +82,8 @@
     {
       "_id": "req_000",
       "parentId": "fld_00",
-      "modified": 1795455019569,
-      "created": 1795455019569,
+      "modified": 1795907486795,
+      "created": 1795907486795,
       "url": "{{ _.baseUrl }}/v1/users",
       "name": "Cadastrar comprador",
       "description": "Publico. Gera e-mail unico por execucao e salva buyerId. O cadastro sempre cria papel CONSUMER. Executar antes dos logins.",
@@ -97,8 +116,8 @@
     {
       "_id": "req_001",
       "parentId": "fld_00",
-      "modified": 1795455019570,
-      "created": 1795455019570,
+      "modified": 1795907486796,
+      "created": 1795907486796,
       "url": "{{ _.baseUrl }}/v1/auth/login",
       "name": "Login comprador",
       "description": "Publico. Salva buyerToken e buyerId nas variaveis.",
@@ -131,8 +150,8 @@
     {
       "_id": "req_002",
       "parentId": "fld_00",
-      "modified": 1795455019570,
-      "created": 1795455019570,
+      "modified": 1795907486796,
+      "created": 1795907486796,
       "url": "{{ _.baseUrl }}/v1/auth/login",
       "name": "Login vendedor",
       "description": "Publico. Requer um usuario com papel SELLER previamente semeado. Salva sellerToken e sellerId.",
@@ -163,12 +182,46 @@
       "_type": "request"
     },
     {
+      "_id": "req_003",
+      "parentId": "fld_00",
+      "modified": 1795907486796,
+      "created": 1795907486796,
+      "url": "{{ _.baseUrl }}/v1/auth/login",
+      "name": "Login administrador",
+      "description": "Publico. Requer o ADMIN semeado pelo perfil dev ou por ADMIN_EMAIL/ADMIN_PASSWORD. Salva adminToken.",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"email\": \"{{ _.adminEmail }}\",\n  \"password\": \"{{ _.adminPassword }}\"\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json",
+          "id": "pair_h_003"
+        }
+      ],
+      "authentication": {},
+      "metaSortKey": 300,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global",
+      "preRequestScript": "",
+      "afterResponseScript": "const json = await insomnia.response.json();\ninsomnia.environment.set(\"adminToken\", json.token);",
+      "_type": "request"
+    },
+    {
       "_id": "fld_01",
       "parentId": "wrk_nordeshopping",
-      "modified": 1795455019570,
-      "created": 1795455019570,
-      "name": "01 - Usuarios",
-      "description": "Manutencao do perfil do usuario autenticado.",
+      "modified": 1795907486796,
+      "created": 1795907486796,
+      "name": "01 - Solicitacoes e Admin",
+      "description": "Fluxo completo de solicitacao de vendedor, aprovacao/rejeicao ADMIN e categorias.",
       "environment": {},
       "environmentPropertyOrder": null,
       "metaSortKey": 100,
@@ -177,21 +230,127 @@
     {
       "_id": "req_100",
       "parentId": "fld_01",
-      "modified": 1795455019570,
-      "created": 1795455019570,
-      "url": "{{ _.baseUrl }}/v1/users/me",
-      "name": "Meu perfil",
-      "description": "Autenticado. Consulta o perfil do comprador.",
+      "modified": 1795907486796,
+      "created": 1795907486796,
+      "url": "{{ _.baseUrl }}/v1/users",
+      "name": "Cadastrar solicitante",
+      "description": "Publico. Gera e-mail unico para o solicitante aprovado.",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"name\": \"{{ _.applicantName }}\",\n  \"email\": \"{{ _.applicantEmail }}\",\n  \"password\": \"{{ _.applicantPassword }}\"\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json",
+          "id": "pair_h_100"
+        }
+      ],
+      "authentication": {},
+      "metaSortKey": 10000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global",
+      "preRequestScript": "const runId = Date.now().toString();\ninsomnia.environment.set(\"runId\", runId);\ninsomnia.environment.set(\"buyerEmail\", \"buyer+\" + runId + \"@example.com\");\ninsomnia.environment.set(\"productName\", \"Produto \" + runId);",
+      "afterResponseScript": "const json = await insomnia.response.json();\ninsomnia.environment.set(\"applicantId\", json.id);",
+      "_type": "request"
+    },
+    {
+      "_id": "req_101",
+      "parentId": "fld_01",
+      "modified": 1795907486796,
+      "created": 1795907486796,
+      "url": "{{ _.baseUrl }}/v1/auth/login",
+      "name": "Login solicitante",
+      "description": "Publico. Salva applicantToken e applicantId.",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"email\": \"{{ _.applicantEmail }}\",\n  \"password\": \"{{ _.applicantPassword }}\"\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json",
+          "id": "pair_h_101"
+        }
+      ],
+      "authentication": {},
+      "metaSortKey": 10100,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global",
+      "preRequestScript": "",
+      "afterResponseScript": "const json = await insomnia.response.json();\ninsomnia.environment.set(\"applicantToken\", json.token);\nif (json.user && json.user.id) {\n  insomnia.environment.set(\"applicantId\", json.user.id);\n}",
+      "_type": "request"
+    },
+    {
+      "_id": "req_102",
+      "parentId": "fld_01",
+      "modified": 1795907486796,
+      "created": 1795907486796,
+      "url": "{{ _.baseUrl }}/v1/seller-applications",
+      "name": "Solicitar papel de vendedor",
+      "description": "Autenticado. Cria solicitacao PENDING e salva applicationId.",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"storeName\": \"Loja {{ _.runId }}\",\n  \"description\": \"Solicitacao automatizada via Newman\"\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json",
+          "id": "pair_h_102"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.applicantToken }}",
+        "prefix": ""
+      },
+      "metaSortKey": 10200,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global",
+      "preRequestScript": "",
+      "afterResponseScript": "const json = await insomnia.response.json();\ninsomnia.environment.set(\"applicationId\", json.id);",
+      "_type": "request"
+    },
+    {
+      "_id": "req_103",
+      "parentId": "fld_01",
+      "modified": 1795907486796,
+      "created": 1795907486796,
+      "url": "{{ _.baseUrl }}/v1/seller-applications/me",
+      "name": "Minha solicitacao",
+      "description": "Autenticado. Confirma a solicitacao PENDING do solicitante.",
       "method": "GET",
       "body": {},
       "parameters": [],
       "headers": [],
       "authentication": {
         "type": "bearer",
-        "token": "{{ _.buyerToken }}",
+        "token": "{{ _.applicantToken }}",
         "prefix": ""
       },
-      "metaSortKey": 10000,
+      "metaSortKey": 10300,
       "isPrivate": false,
       "settingStoreCookies": true,
       "settingSendCookies": true,
@@ -204,10 +363,398 @@
       "_type": "request"
     },
     {
-      "_id": "req_101",
+      "_id": "req_104",
       "parentId": "fld_01",
-      "modified": 1795455019570,
-      "created": 1795455019570,
+      "modified": 1795907486796,
+      "created": 1795907486796,
+      "url": "{{ _.baseUrl }}/v1/users",
+      "name": "Cadastrar solicitante (rejeicao)",
+      "description": "Publico. Gera e-mail unico para a solicitacao que sera rejeitada.",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"name\": \"Solicitante Rejeitado\",\n  \"email\": \"{{ _.rejectedEmail }}\",\n  \"password\": \"{{ _.rejectedPassword }}\"\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json",
+          "id": "pair_h_104"
+        }
+      ],
+      "authentication": {},
+      "metaSortKey": 10400,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global",
+      "preRequestScript": "const runId = Date.now().toString();\ninsomnia.environment.set(\"runId\", runId);\ninsomnia.environment.set(\"buyerEmail\", \"buyer+\" + runId + \"@example.com\");\ninsomnia.environment.set(\"productName\", \"Produto \" + runId);",
+      "afterResponseScript": "const json = await insomnia.response.json();\ninsomnia.environment.set(\"rejectedUserId\", json.id);",
+      "_type": "request"
+    },
+    {
+      "_id": "req_105",
+      "parentId": "fld_01",
+      "modified": 1795907486796,
+      "created": 1795907486796,
+      "url": "{{ _.baseUrl }}/v1/auth/login",
+      "name": "Login solicitante (rejeicao)",
+      "description": "Publico. Salva rejectedToken.",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"email\": \"{{ _.rejectedEmail }}\",\n  \"password\": \"{{ _.rejectedPassword }}\"\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json",
+          "id": "pair_h_105"
+        }
+      ],
+      "authentication": {},
+      "metaSortKey": 10500,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global",
+      "preRequestScript": "",
+      "afterResponseScript": "const json = await insomnia.response.json();\ninsomnia.environment.set(\"rejectedToken\", json.token);\nif (json.user && json.user.id) {\n  insomnia.environment.set(\"rejectedUserId\", json.user.id);\n}",
+      "_type": "request"
+    },
+    {
+      "_id": "req_106",
+      "parentId": "fld_01",
+      "modified": 1795907486796,
+      "created": 1795907486796,
+      "url": "{{ _.baseUrl }}/v1/seller-applications",
+      "name": "Solicitar papel de vendedor (rejeicao)",
+      "description": "Autenticado. Cria a solicitacao que sera rejeitada.",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"storeName\": \"Loja Rejeitada {{ _.runId }}\",\n  \"description\": \"Solicitacao automatizada via Newman\"\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json",
+          "id": "pair_h_106"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.rejectedToken }}",
+        "prefix": ""
+      },
+      "metaSortKey": 10600,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global",
+      "preRequestScript": "",
+      "afterResponseScript": "const json = await insomnia.response.json();\ninsomnia.environment.set(\"rejectedApplicationId\", json.id);",
+      "_type": "request"
+    },
+    {
+      "_id": "req_107",
+      "parentId": "fld_01",
+      "modified": 1795907486796,
+      "created": 1795907486796,
+      "url": "{{ _.baseUrl }}/v1/admin/seller-applications",
+      "name": "Listar solicitacoes (ADMIN)",
+      "description": "Requer ADMIN. Lista solicitacoes com filtro, paginacao e ordem.",
+      "method": "GET",
+      "body": {},
+      "parameters": [
+        {
+          "id": "pair_107_0",
+          "name": "status",
+          "value": "PENDING",
+          "disabled": false
+        },
+        {
+          "id": "pair_107_1",
+          "name": "page",
+          "value": "{{ _.page }}",
+          "disabled": false
+        },
+        {
+          "id": "pair_107_2",
+          "name": "size",
+          "value": "{{ _.size }}",
+          "disabled": false
+        }
+      ],
+      "headers": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.adminToken }}",
+        "prefix": ""
+      },
+      "metaSortKey": 10700,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global",
+      "preRequestScript": "",
+      "afterResponseScript": "",
+      "_type": "request"
+    },
+    {
+      "_id": "req_108",
+      "parentId": "fld_01",
+      "modified": 1795907486796,
+      "created": 1795907486796,
+      "url": "{{ _.baseUrl }}/v1/admin/seller-applications/{{ _.applicationId }}/approve",
+      "name": "Aprovar solicitacao (ADMIN)",
+      "description": "Requer ADMIN. Concede papel SELLER ao solicitante.",
+      "method": "PATCH",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.adminToken }}",
+        "prefix": ""
+      },
+      "metaSortKey": 10800,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global",
+      "preRequestScript": "",
+      "afterResponseScript": "",
+      "_type": "request"
+    },
+    {
+      "_id": "req_109",
+      "parentId": "fld_01",
+      "modified": 1795907486796,
+      "created": 1795907486796,
+      "url": "{{ _.baseUrl }}/v1/auth/login",
+      "name": "Login novo vendedor",
+      "description": "Publico. Confirma que a aprovacao concedeu o papel SELLER.",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"email\": \"{{ _.applicantEmail }}\",\n  \"password\": \"{{ _.applicantPassword }}\"\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json",
+          "id": "pair_h_109"
+        }
+      ],
+      "authentication": {},
+      "metaSortKey": 10900,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global",
+      "preRequestScript": "",
+      "afterResponseScript": "",
+      "_type": "request"
+    },
+    {
+      "_id": "req_110",
+      "parentId": "fld_01",
+      "modified": 1795907486796,
+      "created": 1795907486796,
+      "url": "{{ _.baseUrl }}/v1/seller-applications/me",
+      "name": "Minha solicitacao aprovada",
+      "description": "Autenticado. Confirma status APPROVED pelo proprio solicitante.",
+      "method": "GET",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.newSellerToken }}",
+        "prefix": ""
+      },
+      "metaSortKey": 11000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global",
+      "preRequestScript": "",
+      "afterResponseScript": "",
+      "_type": "request"
+    },
+    {
+      "_id": "req_111",
+      "parentId": "fld_01",
+      "modified": 1795907486796,
+      "created": 1795907486796,
+      "url": "{{ _.baseUrl }}/v1/admin/seller-applications/{{ _.rejectedApplicationId }}/reject",
+      "name": "Rejeitar solicitacao (ADMIN)",
+      "description": "Requer ADMIN. Rejeita com motivo e salva o estado REJECTED.",
+      "method": "PATCH",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"reason\": \"Documentacao incompleta\"\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json",
+          "id": "pair_h_111"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.adminToken }}",
+        "prefix": ""
+      },
+      "metaSortKey": 11100,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global",
+      "preRequestScript": "",
+      "afterResponseScript": "",
+      "_type": "request"
+    },
+    {
+      "_id": "req_112",
+      "parentId": "fld_01",
+      "modified": 1795907486796,
+      "created": 1795907486796,
+      "url": "{{ _.baseUrl }}/v1/categories",
+      "name": "Listar categorias",
+      "description": "Publico. Lista as categorias seedadas.",
+      "method": "GET",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 11200,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global",
+      "preRequestScript": "",
+      "afterResponseScript": "",
+      "_type": "request"
+    },
+    {
+      "_id": "req_113",
+      "parentId": "fld_01",
+      "modified": 1795907486796,
+      "created": 1795907486796,
+      "url": "{{ _.baseUrl }}/v1/admin/categories",
+      "name": "Criar categoria (ADMIN)",
+      "description": "Requer ADMIN. Cria categoria unica por execucao.",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"name\": \"{{ _.categoryName }}\",\n  \"description\": \"Categoria criada pela automacao\"\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json",
+          "id": "pair_h_113"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.adminToken }}",
+        "prefix": ""
+      },
+      "metaSortKey": 11300,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global",
+      "preRequestScript": "",
+      "afterResponseScript": "const json = await insomnia.response.json();\ninsomnia.environment.set(\"categoryId\", json.id);",
+      "_type": "request"
+    },
+    {
+      "_id": "fld_02",
+      "parentId": "wrk_nordeshopping",
+      "modified": 1795907486796,
+      "created": 1795907486796,
+      "name": "02 - Usuarios",
+      "description": "Manutencao do perfil do usuario autenticado.",
+      "environment": {},
+      "environmentPropertyOrder": null,
+      "metaSortKey": 200,
+      "_type": "request_group"
+    },
+    {
+      "_id": "req_200",
+      "parentId": "fld_02",
+      "modified": 1795907486796,
+      "created": 1795907486796,
+      "url": "{{ _.baseUrl }}/v1/users/me",
+      "name": "Meu perfil",
+      "description": "Autenticado. Consulta o perfil do comprador.",
+      "method": "GET",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.buyerToken }}",
+        "prefix": ""
+      },
+      "metaSortKey": 20000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global",
+      "preRequestScript": "",
+      "afterResponseScript": "",
+      "_type": "request"
+    },
+    {
+      "_id": "req_201",
+      "parentId": "fld_02",
+      "modified": 1795907486796,
+      "created": 1795907486796,
       "url": "{{ _.baseUrl }}/v1/users/me",
       "name": "Atualizar perfil",
       "description": "Autenticado. Atualiza o nome do comprador.",
@@ -221,7 +768,7 @@
         {
           "name": "Content-Type",
           "value": "application/json",
-          "id": "pair_h_101"
+          "id": "pair_h_201"
         }
       ],
       "authentication": {
@@ -229,252 +776,7 @@
         "token": "{{ _.buyerToken }}",
         "prefix": ""
       },
-      "metaSortKey": 10100,
-      "isPrivate": false,
-      "settingStoreCookies": true,
-      "settingSendCookies": true,
-      "settingDisableRenderRequestBody": false,
-      "settingEncodeUrl": true,
-      "settingRebuildPath": true,
-      "settingFollowRedirects": "global",
-      "preRequestScript": "",
-      "afterResponseScript": "",
-      "_type": "request"
-    },
-    {
-      "_id": "req_102",
-      "parentId": "fld_01",
-      "modified": 1795455019570,
-      "created": 1795455019570,
-      "url": "{{ _.baseUrl }}/v1/users/me/password",
-      "name": "Atualizar senha",
-      "description": "Autenticado. Altera a senha do comprador. Executar de forma consciente: se rodar Login sem Cadastrar depois, use a senha nova.",
-      "method": "PATCH",
-      "body": {
-        "mimeType": "application/json",
-        "text": "{\n  \"password\": \"NovaSenha@123\"\n}"
-      },
-      "parameters": [],
-      "headers": [
-        {
-          "name": "Content-Type",
-          "value": "application/json",
-          "id": "pair_h_102"
-        }
-      ],
-      "authentication": {
-        "type": "bearer",
-        "token": "{{ _.buyerToken }}",
-        "prefix": ""
-      },
-      "metaSortKey": 10200,
-      "isPrivate": false,
-      "settingStoreCookies": true,
-      "settingSendCookies": true,
-      "settingDisableRenderRequestBody": false,
-      "settingEncodeUrl": true,
-      "settingRebuildPath": true,
-      "settingFollowRedirects": "global",
-      "preRequestScript": "",
-      "afterResponseScript": "",
-      "_type": "request"
-    },
-    {
-      "_id": "fld_02",
-      "parentId": "wrk_nordeshopping",
-      "modified": 1795455019570,
-      "created": 1795455019570,
-      "name": "02 - Produtos",
-      "description": "Catalogo publico e gestao de produtos pelo vendedor autenticado.",
-      "environment": {},
-      "environmentPropertyOrder": null,
-      "metaSortKey": 200,
-      "_type": "request_group"
-    },
-    {
-      "_id": "req_200",
-      "parentId": "fld_02",
-      "modified": 1795455019570,
-      "created": 1795455019570,
-      "url": "{{ _.baseUrl }}/v1/products",
-      "name": "Listar/buscar produtos",
-      "description": "Publico. Lista produtos ativos com estoque maior que zero.",
-      "method": "GET",
-      "body": {},
-      "parameters": [
-        {
-          "id": "pair_200_0",
-          "name": "search",
-          "value": "",
-          "disabled": false
-        },
-        {
-          "id": "pair_200_1",
-          "name": "sellerId",
-          "value": "{{ _.sellerId }}",
-          "disabled": false
-        },
-        {
-          "id": "pair_200_2",
-          "name": "page",
-          "value": "{{ _.page }}",
-          "disabled": false
-        },
-        {
-          "id": "pair_200_3",
-          "name": "size",
-          "value": "{{ _.size }}",
-          "disabled": false
-        },
-        {
-          "id": "pair_200_4",
-          "name": "sort",
-          "value": "name,asc",
-          "disabled": false
-        }
-      ],
-      "headers": [],
-      "authentication": {},
-      "metaSortKey": 20000,
-      "isPrivate": false,
-      "settingStoreCookies": true,
-      "settingSendCookies": true,
-      "settingDisableRenderRequestBody": false,
-      "settingEncodeUrl": true,
-      "settingRebuildPath": true,
-      "settingFollowRedirects": "global",
-      "preRequestScript": "",
-      "afterResponseScript": "const json = await insomnia.response.json();\nif (!insomnia.environment.get(\"productId\") && json.content && json.content.length) {\n  insomnia.environment.set(\"productId\", json.content[0].id);\n}",
-      "_type": "request"
-    },
-    {
-      "_id": "req_201",
-      "parentId": "fld_02",
-      "modified": 1795455019570,
-      "created": 1795455019570,
-      "url": "{{ _.baseUrl }}/v1/products/{{ _.productId }}",
-      "name": "Detalhar produto",
-      "description": "Publico. Detalha o produto criado na pasta anterior.",
-      "method": "GET",
-      "body": {},
-      "parameters": [],
-      "headers": [],
-      "authentication": {},
       "metaSortKey": 20100,
-      "isPrivate": false,
-      "settingStoreCookies": true,
-      "settingSendCookies": true,
-      "settingDisableRenderRequestBody": false,
-      "settingEncodeUrl": true,
-      "settingRebuildPath": true,
-      "settingFollowRedirects": "global",
-      "preRequestScript": "",
-      "afterResponseScript": "",
-      "_type": "request"
-    },
-    {
-      "_id": "req_202",
-      "parentId": "fld_02",
-      "modified": 1795455019570,
-      "created": 1795455019570,
-      "url": "{{ _.baseUrl }}/v1/products",
-      "name": "Criar produto",
-      "description": "Requer SELLER. Salva productId e sellerId.",
-      "method": "POST",
-      "body": {
-        "mimeType": "application/json",
-        "text": "{\n  \"name\": \"{{ _.productName }}\",\n  \"description\": \"Produto de teste\",\n  \"price\": 99.9,\n  \"stock\": 10\n}"
-      },
-      "parameters": [],
-      "headers": [
-        {
-          "name": "Content-Type",
-          "value": "application/json",
-          "id": "pair_h_202"
-        }
-      ],
-      "authentication": {
-        "type": "bearer",
-        "token": "{{ _.sellerToken }}",
-        "prefix": ""
-      },
-      "metaSortKey": 20200,
-      "isPrivate": false,
-      "settingStoreCookies": true,
-      "settingSendCookies": true,
-      "settingDisableRenderRequestBody": false,
-      "settingEncodeUrl": true,
-      "settingRebuildPath": true,
-      "settingFollowRedirects": "global",
-      "preRequestScript": "",
-      "afterResponseScript": "const json = await insomnia.response.json();\ninsomnia.environment.set(\"productId\", json.id);\ninsomnia.environment.set(\"sellerId\", json.sellerId);",
-      "_type": "request"
-    },
-    {
-      "_id": "req_203",
-      "parentId": "fld_02",
-      "modified": 1795455019571,
-      "created": 1795455019571,
-      "url": "{{ _.baseUrl }}/v1/products/{{ _.productId }}",
-      "name": "Substituir produto (PUT)",
-      "description": "Requer SELLER. Substitui todos os campos comerciais.",
-      "method": "PUT",
-      "body": {
-        "mimeType": "application/json",
-        "text": "{\n  \"name\": \"{{ _.productName }} atualizado\",\n  \"description\": \"Produto de teste atualizado\",\n  \"price\": 89.9,\n  \"stock\": 8,\n  \"isActive\": true\n}"
-      },
-      "parameters": [],
-      "headers": [
-        {
-          "name": "Content-Type",
-          "value": "application/json",
-          "id": "pair_h_203"
-        }
-      ],
-      "authentication": {
-        "type": "bearer",
-        "token": "{{ _.sellerToken }}",
-        "prefix": ""
-      },
-      "metaSortKey": 20300,
-      "isPrivate": false,
-      "settingStoreCookies": true,
-      "settingSendCookies": true,
-      "settingDisableRenderRequestBody": false,
-      "settingEncodeUrl": true,
-      "settingRebuildPath": true,
-      "settingFollowRedirects": "global",
-      "preRequestScript": "",
-      "afterResponseScript": "",
-      "_type": "request"
-    },
-    {
-      "_id": "req_204",
-      "parentId": "fld_02",
-      "modified": 1795455019571,
-      "created": 1795455019571,
-      "url": "{{ _.baseUrl }}/v1/products/{{ _.productId }}",
-      "name": "Atualizar parcial (PATCH)",
-      "description": "Requer SELLER. Atualiza apenas o preco.",
-      "method": "PATCH",
-      "body": {
-        "mimeType": "application/json",
-        "text": "{\n  \"price\": 79.9\n}"
-      },
-      "parameters": [],
-      "headers": [
-        {
-          "name": "Content-Type",
-          "value": "application/json",
-          "id": "pair_h_204"
-        }
-      ],
-      "authentication": {
-        "type": "bearer",
-        "token": "{{ _.sellerToken }}",
-        "prefix": ""
-      },
-      "metaSortKey": 20400,
       "isPrivate": false,
       "settingStoreCookies": true,
       "settingSendCookies": true,
@@ -489,10 +791,10 @@
     {
       "_id": "fld_03",
       "parentId": "wrk_nordeshopping",
-      "modified": 1795455019571,
-      "created": 1795455019571,
-      "name": "03 - Favoritos",
-      "description": "Produtos favoritos do comprador autenticado.",
+      "modified": 1795907486796,
+      "created": 1795907486796,
+      "name": "03 - Produtos",
+      "description": "Catalogo publico e gestao de produtos pelo vendedor autenticado.",
       "environment": {},
       "environmentPropertyOrder": null,
       "metaSortKey": 300,
@@ -501,34 +803,73 @@
     {
       "_id": "req_300",
       "parentId": "fld_03",
-      "modified": 1795455019571,
-      "created": 1795455019571,
-      "url": "{{ _.baseUrl }}/v1/users/me/favorites",
-      "name": "Listar favoritos",
-      "description": "Autenticado. Lista favoritos com paginacao.",
+      "modified": 1795907486796,
+      "created": 1795907486796,
+      "url": "{{ _.baseUrl }}/v1/products",
+      "name": "Listar/buscar produtos",
+      "description": "Publico. Lista produtos ativos com filtros JSON:API e resposta JSON:API.",
       "method": "GET",
       "body": {},
       "parameters": [
         {
           "id": "pair_300_0",
-          "name": "page",
-          "value": "{{ _.page }}",
+          "name": "filter[name]",
+          "value": "",
           "disabled": false
         },
         {
           "id": "pair_300_1",
-          "name": "size",
-          "value": "{{ _.size }}",
+          "name": "filter[sellerId]",
+          "value": "{{ _.sellerId }}",
+          "disabled": false
+        },
+        {
+          "id": "pair_300_2",
+          "name": "page[number]",
+          "value": "1",
+          "disabled": false
+        },
+        {
+          "id": "pair_300_3",
+          "name": "page[size]",
+          "value": "20",
+          "disabled": false
+        },
+        {
+          "id": "pair_300_4",
+          "name": "sort",
+          "value": "-createdAt",
           "disabled": false
         }
       ],
       "headers": [],
-      "authentication": {
-        "type": "bearer",
-        "token": "{{ _.buyerToken }}",
-        "prefix": ""
-      },
+      "authentication": {},
       "metaSortKey": 30000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global",
+      "preRequestScript": "",
+      "afterResponseScript": "const json = await insomnia.response.json();\nif (!insomnia.environment.get(\"productId\") && json.data && json.data.length) {\n  insomnia.environment.set(\"productId\", json.data[0].id);\n}",
+      "_type": "request"
+    },
+    {
+      "_id": "req_301",
+      "parentId": "fld_03",
+      "modified": 1795907486796,
+      "created": 1795907486796,
+      "url": "{{ _.baseUrl }}/v1/products/{{ _.productId }}",
+      "name": "Detalhar produto",
+      "description": "Publico. Detalha o produto e valida ratingAverage/ratingCount.",
+      "method": "GET",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 30100,
       "isPrivate": false,
       "settingStoreCookies": true,
       "settingSendCookies": true,
@@ -541,23 +882,146 @@
       "_type": "request"
     },
     {
-      "_id": "req_301",
+      "_id": "req_302",
       "parentId": "fld_03",
-      "modified": 1795455019571,
-      "created": 1795455019571,
-      "url": "{{ _.baseUrl }}/v1/users/me/favorites/{{ _.productId }}",
-      "name": "Favoritar produto",
-      "description": "Autenticado e idempotente.",
-      "method": "PUT",
-      "body": {},
+      "modified": 1795907486796,
+      "created": 1795907486796,
+      "url": "{{ _.baseUrl }}/v1/products",
+      "name": "Criar produto",
+      "description": "Requer SELLER. Salva productId e sellerId.",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"name\": \"{{ _.productName }}\",\n  \"description\": \"Produto de teste\",\n  \"price\": 99.9,\n  \"stock\": 10\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json",
+          "id": "pair_h_302"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.sellerToken }}",
+        "prefix": ""
+      },
+      "metaSortKey": 30200,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global",
+      "preRequestScript": "",
+      "afterResponseScript": "const json = await insomnia.response.json();\ninsomnia.environment.set(\"productId\", json.id);\ninsomnia.environment.set(\"sellerId\", json.sellerId);",
+      "_type": "request"
+    },
+    {
+      "_id": "req_303",
+      "parentId": "fld_03",
+      "modified": 1795907486796,
+      "created": 1795907486796,
+      "url": "{{ _.baseUrl }}/v1/products/{{ _.productId }}/images",
+      "name": "Enviar imagem do produto",
+      "description": "Requer SELLER. Envia o fixture PNG como campo files e salva imageUrl.",
+      "method": "POST",
+      "body": {
+        "mimeType": "multipart/form-data",
+        "params": [
+          {
+            "name": "files",
+            "value": "{{imagePath}}",
+            "type": "file"
+          }
+        ]
+      },
       "parameters": [],
       "headers": [],
       "authentication": {
         "type": "bearer",
-        "token": "{{ _.buyerToken }}",
+        "token": "{{ _.sellerToken }}",
         "prefix": ""
       },
-      "metaSortKey": 30100,
+      "metaSortKey": 30300,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global",
+      "preRequestScript": "",
+      "afterResponseScript": "const json = await insomnia.response.json();\nif (json.images && json.images.length) {\n  insomnia.environment.set(\"imageUrl\", json.images[0]);\n}",
+      "_type": "request"
+    },
+    {
+      "_id": "req_304",
+      "parentId": "fld_03",
+      "modified": 1795907486796,
+      "created": 1795907486796,
+      "url": "{{ _.baseUrl }}/v1/products/{{ _.productId }}",
+      "name": "Substituir produto (PUT)",
+      "description": "Requer SELLER. Substitui todos os campos comerciais.",
+      "method": "PUT",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"name\": \"{{ _.productName }} atualizado\",\n  \"description\": \"Produto de teste atualizado\",\n  \"price\": 89.9,\n  \"stock\": 8,\n  \"isActive\": true\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json",
+          "id": "pair_h_304"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.sellerToken }}",
+        "prefix": ""
+      },
+      "metaSortKey": 30400,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global",
+      "preRequestScript": "",
+      "afterResponseScript": "",
+      "_type": "request"
+    },
+    {
+      "_id": "req_305",
+      "parentId": "fld_03",
+      "modified": 1795907486796,
+      "created": 1795907486796,
+      "url": "{{ _.baseUrl }}/v1/products/{{ _.productId }}",
+      "name": "Atualizar parcial (PATCH)",
+      "description": "Requer SELLER. Atualiza apenas o preco.",
+      "method": "PATCH",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"price\": 79.9\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json",
+          "id": "pair_h_305"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.sellerToken }}",
+        "prefix": ""
+      },
+      "metaSortKey": 30500,
       "isPrivate": false,
       "settingStoreCookies": true,
       "settingSendCookies": true,
@@ -572,10 +1036,10 @@
     {
       "_id": "fld_04",
       "parentId": "wrk_nordeshopping",
-      "modified": 1795455019571,
-      "created": 1795455019571,
-      "name": "04 - Carrinho",
-      "description": "Carrinho do comprador autenticado. O DELETE fica na pasta 08 - Cleanup.",
+      "modified": 1795907486796,
+      "created": 1795907486796,
+      "name": "04 - Favoritos",
+      "description": "Produtos favoritos do comprador autenticado.",
       "environment": {},
       "environmentPropertyOrder": null,
       "metaSortKey": 400,
@@ -584,14 +1048,27 @@
     {
       "_id": "req_400",
       "parentId": "fld_04",
-      "modified": 1795455019571,
-      "created": 1795455019571,
-      "url": "{{ _.baseUrl }}/v1/cart",
-      "name": "Consultar carrinho",
-      "description": "Autenticado. Retorna o carrinho ativo.",
+      "modified": 1795907486796,
+      "created": 1795907486796,
+      "url": "{{ _.baseUrl }}/v1/users/me/favorites",
+      "name": "Listar favoritos",
+      "description": "Autenticado. Lista favoritos com paginacao.",
       "method": "GET",
       "body": {},
-      "parameters": [],
+      "parameters": [
+        {
+          "id": "pair_400_0",
+          "name": "page",
+          "value": "{{ _.page }}",
+          "disabled": false
+        },
+        {
+          "id": "pair_400_1",
+          "name": "size",
+          "value": "{{ _.size }}",
+          "disabled": false
+        }
+      ],
       "headers": [],
       "authentication": {
         "type": "bearer",
@@ -613,24 +1090,15 @@
     {
       "_id": "req_401",
       "parentId": "fld_04",
-      "modified": 1795455019571,
-      "created": 1795455019571,
-      "url": "{{ _.baseUrl }}/v1/cart/items",
-      "name": "Adicionar/incrementar item",
-      "description": "Autenticado. Adiciona item ou incrementa a quantidade.",
-      "method": "POST",
-      "body": {
-        "mimeType": "application/json",
-        "text": "{\n  \"productId\": \"{{ _.productId }}\",\n  \"quantity\": 2\n}"
-      },
+      "modified": 1795907486796,
+      "created": 1795907486796,
+      "url": "{{ _.baseUrl }}/v1/users/me/favorites/{{ _.productId }}",
+      "name": "Favoritar produto",
+      "description": "Autenticado e idempotente.",
+      "method": "PUT",
+      "body": {},
       "parameters": [],
-      "headers": [
-        {
-          "name": "Content-Type",
-          "value": "application/json",
-          "id": "pair_h_401"
-        }
-      ],
+      "headers": [],
       "authentication": {
         "type": "bearer",
         "token": "{{ _.buyerToken }}",
@@ -649,50 +1117,12 @@
       "_type": "request"
     },
     {
-      "_id": "req_402",
-      "parentId": "fld_04",
-      "modified": 1795455019571,
-      "created": 1795455019571,
-      "url": "{{ _.baseUrl }}/v1/cart/items/{{ _.productId }}",
-      "name": "Definir quantidade",
-      "description": "Autenticado. Define a quantidade final do item.",
-      "method": "PATCH",
-      "body": {
-        "mimeType": "application/json",
-        "text": "{\n  \"quantity\": 3\n}"
-      },
-      "parameters": [],
-      "headers": [
-        {
-          "name": "Content-Type",
-          "value": "application/json",
-          "id": "pair_h_402"
-        }
-      ],
-      "authentication": {
-        "type": "bearer",
-        "token": "{{ _.buyerToken }}",
-        "prefix": ""
-      },
-      "metaSortKey": 40200,
-      "isPrivate": false,
-      "settingStoreCookies": true,
-      "settingSendCookies": true,
-      "settingDisableRenderRequestBody": false,
-      "settingEncodeUrl": true,
-      "settingRebuildPath": true,
-      "settingFollowRedirects": "global",
-      "preRequestScript": "",
-      "afterResponseScript": "",
-      "_type": "request"
-    },
-    {
       "_id": "fld_05",
       "parentId": "wrk_nordeshopping",
-      "modified": 1795455019571,
-      "created": 1795455019571,
-      "name": "05 - Pedidos",
-      "description": "Checkout simulado e consulta de pedidos do comprador e do vendedor.",
+      "modified": 1795907486796,
+      "created": 1795907486796,
+      "name": "05 - Carrinho",
+      "description": "Carrinho do comprador autenticado. O DELETE fica na pasta 09 - Cleanup.",
       "environment": {},
       "environmentPropertyOrder": null,
       "metaSortKey": 500,
@@ -701,24 +1131,15 @@
     {
       "_id": "req_500",
       "parentId": "fld_05",
-      "modified": 1795455019571,
-      "created": 1795455019571,
-      "url": "{{ _.baseUrl }}/v1/orders/checkout",
-      "name": "Checkout",
-      "description": "Autenticado. Exige itens no carrinho. Salva orderId. Retorna 201.",
-      "method": "POST",
-      "body": {
-        "mimeType": "application/json",
-        "text": "{\n  \"paymentMethod\": \"{{ _.paymentMethod }}\"\n}"
-      },
+      "modified": 1795907486796,
+      "created": 1795907486796,
+      "url": "{{ _.baseUrl }}/v1/cart",
+      "name": "Consultar carrinho",
+      "description": "Autenticado. Retorna o carrinho ativo.",
+      "method": "GET",
+      "body": {},
       "parameters": [],
-      "headers": [
-        {
-          "name": "Content-Type",
-          "value": "application/json",
-          "id": "pair_h_500"
-        }
-      ],
+      "headers": [],
       "authentication": {
         "type": "bearer",
         "token": "{{ _.buyerToken }}",
@@ -733,34 +1154,30 @@
       "settingRebuildPath": true,
       "settingFollowRedirects": "global",
       "preRequestScript": "",
-      "afterResponseScript": "const json = await insomnia.response.json();\ninsomnia.environment.set(\"orderId\", json.id);",
+      "afterResponseScript": "",
       "_type": "request"
     },
     {
       "_id": "req_501",
       "parentId": "fld_05",
-      "modified": 1795455019571,
-      "created": 1795455019571,
-      "url": "{{ _.baseUrl }}/v1/orders",
-      "name": "Historico do comprador",
-      "description": "Autenticado. Lista pedidos do comprador com paginacao.",
-      "method": "GET",
-      "body": {},
-      "parameters": [
+      "modified": 1795907486796,
+      "created": 1795907486796,
+      "url": "{{ _.baseUrl }}/v1/cart/items",
+      "name": "Adicionar/incrementar item",
+      "description": "Autenticado. Adiciona item ou incrementa a quantidade.",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"productId\": \"{{ _.productId }}\",\n  \"quantity\": 2\n}"
+      },
+      "parameters": [],
+      "headers": [
         {
-          "id": "pair_501_0",
-          "name": "page",
-          "value": "{{ _.page }}",
-          "disabled": false
-        },
-        {
-          "id": "pair_501_1",
-          "name": "size",
-          "value": "{{ _.size }}",
-          "disabled": false
+          "name": "Content-Type",
+          "value": "application/json",
+          "id": "pair_h_501"
         }
       ],
-      "headers": [],
       "authentication": {
         "type": "bearer",
         "token": "{{ _.buyerToken }}",
@@ -781,15 +1198,24 @@
     {
       "_id": "req_502",
       "parentId": "fld_05",
-      "modified": 1795455019571,
-      "created": 1795455019571,
-      "url": "{{ _.baseUrl }}/v1/orders/{{ _.orderId }}",
-      "name": "Detalhar pedido",
-      "description": "Autenticado. Detalha o pedido criado no checkout.",
-      "method": "GET",
-      "body": {},
+      "modified": 1795907486797,
+      "created": 1795907486797,
+      "url": "{{ _.baseUrl }}/v1/cart/items/{{ _.productId }}",
+      "name": "Definir quantidade",
+      "description": "Autenticado. Define a quantidade final do item.",
+      "method": "PATCH",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"quantity\": 3\n}"
+      },
       "parameters": [],
-      "headers": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json",
+          "id": "pair_h_502"
+        }
+      ],
       "authentication": {
         "type": "bearer",
         "token": "{{ _.buyerToken }}",
@@ -808,54 +1234,12 @@
       "_type": "request"
     },
     {
-      "_id": "req_503",
-      "parentId": "fld_05",
-      "modified": 1795455019571,
-      "created": 1795455019571,
-      "url": "{{ _.baseUrl }}/v1/orders/seller",
-      "name": "Pedidos do vendedor",
-      "description": "Requer SELLER. Lista pedidos contendo itens do vendedor.",
-      "method": "GET",
-      "body": {},
-      "parameters": [
-        {
-          "id": "pair_503_0",
-          "name": "page",
-          "value": "{{ _.page }}",
-          "disabled": false
-        },
-        {
-          "id": "pair_503_1",
-          "name": "size",
-          "value": "{{ _.size }}",
-          "disabled": false
-        }
-      ],
-      "headers": [],
-      "authentication": {
-        "type": "bearer",
-        "token": "{{ _.sellerToken }}",
-        "prefix": ""
-      },
-      "metaSortKey": 50300,
-      "isPrivate": false,
-      "settingStoreCookies": true,
-      "settingSendCookies": true,
-      "settingDisableRenderRequestBody": false,
-      "settingEncodeUrl": true,
-      "settingRebuildPath": true,
-      "settingFollowRedirects": "global",
-      "preRequestScript": "",
-      "afterResponseScript": "",
-      "_type": "request"
-    },
-    {
       "_id": "fld_06",
       "parentId": "wrk_nordeshopping",
-      "modified": 1795455019571,
-      "created": 1795455019571,
-      "name": "06 - Avaliacoes",
-      "description": "Avaliacoes publicas e votos de relevancia do comprador autenticado.",
+      "modified": 1795907486797,
+      "created": 1795907486797,
+      "name": "06 - Pedidos",
+      "description": "Checkout simulado e consulta de pedidos do comprador e do vendedor.",
       "environment": {},
       "environmentPropertyOrder": null,
       "metaSortKey": 600,
@@ -864,29 +1248,29 @@
     {
       "_id": "req_600",
       "parentId": "fld_06",
-      "modified": 1795455019571,
-      "created": 1795455019571,
-      "url": "{{ _.baseUrl }}/v1/products/{{ _.productId }}/reviews",
-      "name": "Listar avaliacoes",
-      "description": "Publico. Lista avaliacoes do produto com paginacao.",
-      "method": "GET",
-      "body": {},
-      "parameters": [
+      "modified": 1795907486797,
+      "created": 1795907486797,
+      "url": "{{ _.baseUrl }}/v1/orders/checkout",
+      "name": "Checkout",
+      "description": "Autenticado. Exige itens no carrinho. Salva orderId. Retorna 201.",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"paymentMethod\": \"{{ _.paymentMethod }}\"\n}"
+      },
+      "parameters": [],
+      "headers": [
         {
-          "id": "pair_600_0",
-          "name": "page",
-          "value": "{{ _.page }}",
-          "disabled": false
-        },
-        {
-          "id": "pair_600_1",
-          "name": "size",
-          "value": "{{ _.size }}",
-          "disabled": false
+          "name": "Content-Type",
+          "value": "application/json",
+          "id": "pair_h_600"
         }
       ],
-      "headers": [],
-      "authentication": {},
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.buyerToken }}",
+        "prefix": ""
+      },
       "metaSortKey": 60000,
       "isPrivate": false,
       "settingStoreCookies": true,
@@ -896,30 +1280,34 @@
       "settingRebuildPath": true,
       "settingFollowRedirects": "global",
       "preRequestScript": "",
-      "afterResponseScript": "",
+      "afterResponseScript": "const json = await insomnia.response.json();\ninsomnia.environment.set(\"orderId\", json.id);",
       "_type": "request"
     },
     {
       "_id": "req_601",
       "parentId": "fld_06",
-      "modified": 1795455019571,
-      "created": 1795455019571,
-      "url": "{{ _.baseUrl }}/v1/products/{{ _.productId }}/reviews",
-      "name": "Publicar avaliacao",
-      "description": "Autenticado. Requer pedido confirmado do comprador para o produto. Salva reviewId.",
-      "method": "POST",
-      "body": {
-        "mimeType": "application/json",
-        "text": "{\n  \"nota\": 5,\n  \"comment\": \"Otimo produto\"\n}"
-      },
-      "parameters": [],
-      "headers": [
+      "modified": 1795907486797,
+      "created": 1795907486797,
+      "url": "{{ _.baseUrl }}/v1/orders",
+      "name": "Historico do comprador",
+      "description": "Autenticado. Lista pedidos do comprador com paginacao.",
+      "method": "GET",
+      "body": {},
+      "parameters": [
         {
-          "name": "Content-Type",
-          "value": "application/json",
-          "id": "pair_h_601"
+          "id": "pair_601_0",
+          "name": "page",
+          "value": "{{ _.page }}",
+          "disabled": false
+        },
+        {
+          "id": "pair_601_1",
+          "name": "size",
+          "value": "{{ _.size }}",
+          "disabled": false
         }
       ],
+      "headers": [],
       "authentication": {
         "type": "bearer",
         "token": "{{ _.buyerToken }}",
@@ -934,18 +1322,18 @@
       "settingRebuildPath": true,
       "settingFollowRedirects": "global",
       "preRequestScript": "",
-      "afterResponseScript": "const json = await insomnia.response.json();\ninsomnia.environment.set(\"reviewId\", json.id);",
+      "afterResponseScript": "",
       "_type": "request"
     },
     {
       "_id": "req_602",
       "parentId": "fld_06",
-      "modified": 1795455019571,
-      "created": 1795455019571,
-      "url": "{{ _.baseUrl }}/v1/reviews/{{ _.reviewId }}/relevance",
-      "name": "Marcar como relevante",
-      "description": "Autenticado e idempotente.",
-      "method": "PUT",
+      "modified": 1795907486798,
+      "created": 1795907486798,
+      "url": "{{ _.baseUrl }}/v1/orders/{{ _.orderId }}",
+      "name": "Detalhar pedido",
+      "description": "Autenticado. Detalha o pedido criado no checkout.",
+      "method": "GET",
       "body": {},
       "parameters": [],
       "headers": [],
@@ -967,12 +1355,83 @@
       "_type": "request"
     },
     {
+      "_id": "req_603",
+      "parentId": "fld_06",
+      "modified": 1795907486798,
+      "created": 1795907486798,
+      "url": "{{ _.baseUrl }}/v1/orders/seller",
+      "name": "Pedidos do vendedor",
+      "description": "Requer SELLER. Lista pedidos contendo itens do vendedor.",
+      "method": "GET",
+      "body": {},
+      "parameters": [
+        {
+          "id": "pair_603_0",
+          "name": "page",
+          "value": "{{ _.page }}",
+          "disabled": false
+        },
+        {
+          "id": "pair_603_1",
+          "name": "size",
+          "value": "{{ _.size }}",
+          "disabled": false
+        }
+      ],
+      "headers": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.sellerToken }}",
+        "prefix": ""
+      },
+      "metaSortKey": 60300,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global",
+      "preRequestScript": "",
+      "afterResponseScript": "",
+      "_type": "request"
+    },
+    {
+      "_id": "req_604",
+      "parentId": "fld_06",
+      "modified": 1795907486798,
+      "created": 1795907486798,
+      "url": "{{ _.baseUrl }}/v1/orders/seller/{{ _.orderId }}",
+      "name": "Detalhar pedido do vendedor",
+      "description": "Requer SELLER. Detalha apenas os itens pertinentes ao vendedor.",
+      "method": "GET",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.sellerToken }}",
+        "prefix": ""
+      },
+      "metaSortKey": 60400,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global",
+      "preRequestScript": "",
+      "afterResponseScript": "",
+      "_type": "request"
+    },
+    {
       "_id": "fld_07",
       "parentId": "wrk_nordeshopping",
-      "modified": 1795455019571,
-      "created": 1795455019571,
-      "name": "07 - Cenarios negativos",
-      "description": "Contratos de erro: autenticacao, autorizacao, validacao e conflito.",
+      "modified": 1795907486799,
+      "created": 1795907486799,
+      "name": "07 - Avaliacoes",
+      "description": "Avaliacoes publicas e votos de relevancia do comprador autenticado.",
       "environment": {},
       "environmentPropertyOrder": null,
       "metaSortKey": 700,
@@ -981,14 +1440,27 @@
     {
       "_id": "req_700",
       "parentId": "fld_07",
-      "modified": 1795455019571,
-      "created": 1795455019571,
-      "url": "{{ _.baseUrl }}/v1/cart",
-      "name": "Sem token",
-      "description": "Espera 401 e corpo de erro padronizado.",
+      "modified": 1795907486799,
+      "created": 1795907486799,
+      "url": "{{ _.baseUrl }}/v1/products/{{ _.productId }}/reviews",
+      "name": "Listar avaliacoes",
+      "description": "Publico. Lista avaliacoes do produto com paginacao.",
       "method": "GET",
       "body": {},
-      "parameters": [],
+      "parameters": [
+        {
+          "id": "pair_700_0",
+          "name": "page",
+          "value": "{{ _.page }}",
+          "disabled": false
+        },
+        {
+          "id": "pair_700_1",
+          "name": "size",
+          "value": "{{ _.size }}",
+          "disabled": false
+        }
+      ],
       "headers": [],
       "authentication": {},
       "metaSortKey": 70000,
@@ -1006,18 +1478,27 @@
     {
       "_id": "req_701",
       "parentId": "fld_07",
-      "modified": 1795455019571,
-      "created": 1795455019571,
-      "url": "{{ _.baseUrl }}/v1/users/me",
-      "name": "Token invalido",
-      "description": "Espera 401 e corpo de erro padronizado.",
-      "method": "GET",
-      "body": {},
+      "modified": 1795907486799,
+      "created": 1795907486799,
+      "url": "{{ _.baseUrl }}/v1/products/{{ _.productId }}/reviews",
+      "name": "Publicar avaliacao",
+      "description": "Autenticado. Requer pedido confirmado do comprador para o produto. Salva reviewId.",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"nota\": 5,\n  \"comment\": \"Otimo produto\"\n}"
+      },
       "parameters": [],
-      "headers": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json",
+          "id": "pair_h_701"
+        }
+      ],
       "authentication": {
         "type": "bearer",
-        "token": "{{ _.invalidToken }}",
+        "token": "{{ _.buyerToken }}",
         "prefix": ""
       },
       "metaSortKey": 70100,
@@ -1029,35 +1510,41 @@
       "settingRebuildPath": true,
       "settingFollowRedirects": "global",
       "preRequestScript": "",
-      "afterResponseScript": "",
+      "afterResponseScript": "const json = await insomnia.response.json();\ninsomnia.environment.set(\"reviewId\", json.id);",
       "_type": "request"
     },
     {
       "_id": "req_702",
       "parentId": "fld_07",
-      "modified": 1795455019571,
-      "created": 1795455019571,
+      "modified": 1795907486799,
+      "created": 1795907486799,
       "url": "{{ _.baseUrl }}/v1/products",
-      "name": "Consumer em rota de vendedor",
-      "description": "Espera 403 ao tentar criar produto com token de CONSUMER.",
-      "method": "POST",
-      "body": {
-        "mimeType": "application/json",
-        "text": "{\n  \"name\": \"Produto proibido\",\n  \"price\": 10,\n  \"stock\": 1\n}"
-      },
-      "parameters": [],
-      "headers": [
+      "name": "Listar produtos por nota minima",
+      "description": "Publico. Valida o filtro JSON:API filter[minRating] apos a avaliacao.",
+      "method": "GET",
+      "body": {},
+      "parameters": [
         {
-          "name": "Content-Type",
-          "value": "application/json",
-          "id": "pair_h_702"
+          "id": "pair_702_0",
+          "name": "filter[minRating]",
+          "value": "1",
+          "disabled": false
+        },
+        {
+          "id": "pair_702_1",
+          "name": "page[number]",
+          "value": "1",
+          "disabled": false
+        },
+        {
+          "id": "pair_702_2",
+          "name": "page[size]",
+          "value": "20",
+          "disabled": false
         }
       ],
-      "authentication": {
-        "type": "bearer",
-        "token": "{{ _.buyerToken }}",
-        "prefix": ""
-      },
+      "headers": [],
+      "authentication": {},
       "metaSortKey": 70200,
       "isPrivate": false,
       "settingStoreCookies": true,
@@ -1073,85 +1560,21 @@
     {
       "_id": "req_703",
       "parentId": "fld_07",
-      "modified": 1795455019571,
-      "created": 1795455019571,
-      "url": "{{ _.baseUrl }}/v1/products/produto-inexistente",
-      "name": "Produto inexistente",
-      "description": "Espera 404 apos a implementacao do ProductService.",
-      "method": "GET",
+      "modified": 1795907486799,
+      "created": 1795907486799,
+      "url": "{{ _.baseUrl }}/v1/reviews/{{ _.reviewId }}/relevance",
+      "name": "Marcar como relevante",
+      "description": "Autenticado e idempotente.",
+      "method": "PUT",
       "body": {},
       "parameters": [],
       "headers": [],
-      "authentication": {},
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.buyerToken }}",
+        "prefix": ""
+      },
       "metaSortKey": 70300,
-      "isPrivate": false,
-      "settingStoreCookies": true,
-      "settingSendCookies": true,
-      "settingDisableRenderRequestBody": false,
-      "settingEncodeUrl": true,
-      "settingRebuildPath": true,
-      "settingFollowRedirects": "global",
-      "preRequestScript": "",
-      "afterResponseScript": "",
-      "_type": "request"
-    },
-    {
-      "_id": "req_704",
-      "parentId": "fld_07",
-      "modified": 1795455019571,
-      "created": 1795455019571,
-      "url": "{{ _.baseUrl }}/v1/users",
-      "name": "E-mail duplicado",
-      "description": "Espera 409 usando o e-mail cadastrado na pasta 01.",
-      "method": "POST",
-      "body": {
-        "mimeType": "application/json",
-        "text": "{\n  \"name\": \"Duplicado\",\n  \"email\": \"{{ _.buyerEmail }}\",\n  \"password\": \"{{ _.buyerPassword }}\"\n}"
-      },
-      "parameters": [],
-      "headers": [
-        {
-          "name": "Content-Type",
-          "value": "application/json",
-          "id": "pair_h_704"
-        }
-      ],
-      "authentication": {},
-      "metaSortKey": 70400,
-      "isPrivate": false,
-      "settingStoreCookies": true,
-      "settingSendCookies": true,
-      "settingDisableRenderRequestBody": false,
-      "settingEncodeUrl": true,
-      "settingRebuildPath": true,
-      "settingFollowRedirects": "global",
-      "preRequestScript": "",
-      "afterResponseScript": "",
-      "_type": "request"
-    },
-    {
-      "_id": "req_705",
-      "parentId": "fld_07",
-      "modified": 1795455019571,
-      "created": 1795455019571,
-      "url": "{{ _.baseUrl }}/v1/users",
-      "name": "Payload invalido",
-      "description": "Espera 400 VALIDATION_ERROR.",
-      "method": "POST",
-      "body": {
-        "mimeType": "application/json",
-        "text": "{\n  \"name\": \"A\",\n  \"email\": \"invalido\",\n  \"password\": \"123\"\n}"
-      },
-      "parameters": [],
-      "headers": [
-        {
-          "name": "Content-Type",
-          "value": "application/json",
-          "id": "pair_h_705"
-        }
-      ],
-      "authentication": {},
-      "metaSortKey": 70500,
       "isPrivate": false,
       "settingStoreCookies": true,
       "settingSendCookies": true,
@@ -1166,10 +1589,10 @@
     {
       "_id": "fld_08",
       "parentId": "wrk_nordeshopping",
-      "modified": 1795455019571,
-      "created": 1795455019571,
-      "name": "08 - Cleanup",
-      "description": "Requisicoes destrutivas ao final da execucao: removem itens, favoritos, relevancia e inativam o produto.",
+      "modified": 1795907486799,
+      "created": 1795907486799,
+      "name": "08 - Cenarios negativos",
+      "description": "Contratos de erro: autenticacao, autorizacao, validacao e conflito.",
       "environment": {},
       "environmentPropertyOrder": null,
       "metaSortKey": 800,
@@ -1178,20 +1601,16 @@
     {
       "_id": "req_800",
       "parentId": "fld_08",
-      "modified": 1795455019571,
-      "created": 1795455019571,
-      "url": "{{ _.baseUrl }}/v1/cart/items/{{ _.productId }}",
-      "name": "Remover item do carrinho",
-      "description": "Autenticado. Espera 204.",
-      "method": "DELETE",
+      "modified": 1795907486799,
+      "created": 1795907486799,
+      "url": "{{ _.baseUrl }}/v1/cart",
+      "name": "Sem token",
+      "description": "Espera 401 e corpo de erro padronizado.",
+      "method": "GET",
       "body": {},
       "parameters": [],
       "headers": [],
-      "authentication": {
-        "type": "bearer",
-        "token": "{{ _.buyerToken }}",
-        "prefix": ""
-      },
+      "authentication": {},
       "metaSortKey": 80000,
       "isPrivate": false,
       "settingStoreCookies": true,
@@ -1207,18 +1626,18 @@
     {
       "_id": "req_801",
       "parentId": "fld_08",
-      "modified": 1795455019571,
-      "created": 1795455019571,
-      "url": "{{ _.baseUrl }}/v1/users/me/favorites/{{ _.productId }}",
-      "name": "Remover favorito",
-      "description": "Autenticado. Espera 204.",
-      "method": "DELETE",
+      "modified": 1795907486799,
+      "created": 1795907486799,
+      "url": "{{ _.baseUrl }}/v1/users/me",
+      "name": "Token invalido",
+      "description": "Espera 401 e corpo de erro padronizado.",
+      "method": "GET",
       "body": {},
       "parameters": [],
       "headers": [],
       "authentication": {
         "type": "bearer",
-        "token": "{{ _.buyerToken }}",
+        "token": "{{ _.invalidToken }}",
         "prefix": ""
       },
       "metaSortKey": 80100,
@@ -1236,15 +1655,24 @@
     {
       "_id": "req_802",
       "parentId": "fld_08",
-      "modified": 1795455019571,
-      "created": 1795455019571,
-      "url": "{{ _.baseUrl }}/v1/reviews/{{ _.reviewId }}/relevance",
-      "name": "Remover relevancia",
-      "description": "Autenticado. Espera 204.",
-      "method": "DELETE",
-      "body": {},
+      "modified": 1795907486799,
+      "created": 1795907486799,
+      "url": "{{ _.baseUrl }}/v1/products",
+      "name": "Consumer em rota de vendedor",
+      "description": "Espera 403 ao tentar criar produto com token de CONSUMER.",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"name\": \"Produto proibido\",\n  \"price\": 10,\n  \"stock\": 1\n}"
+      },
       "parameters": [],
-      "headers": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json",
+          "id": "pair_h_802"
+        }
+      ],
       "authentication": {
         "type": "bearer",
         "token": "{{ _.buyerToken }}",
@@ -1265,8 +1693,335 @@
     {
       "_id": "req_803",
       "parentId": "fld_08",
-      "modified": 1795455019571,
-      "created": 1795455019571,
+      "modified": 1795907486799,
+      "created": 1795907486799,
+      "url": "{{ _.baseUrl }}/v1/admin/seller-applications",
+      "name": "Consumer em rota ADMIN",
+      "description": "Espera 403 ADMIN_ROLE_REQUIRED com token de CONSUMER.",
+      "method": "GET",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.buyerToken }}",
+        "prefix": ""
+      },
+      "metaSortKey": 80300,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global",
+      "preRequestScript": "",
+      "afterResponseScript": "",
+      "_type": "request"
+    },
+    {
+      "_id": "req_804",
+      "parentId": "fld_08",
+      "modified": 1795907486799,
+      "created": 1795907486799,
+      "url": "{{ _.baseUrl }}/v1/products/produto-inexistente",
+      "name": "Produto inexistente",
+      "description": "Espera 404 com corpo de erro padronizado.",
+      "method": "GET",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 80400,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global",
+      "preRequestScript": "",
+      "afterResponseScript": "",
+      "_type": "request"
+    },
+    {
+      "_id": "req_805",
+      "parentId": "fld_08",
+      "modified": 1795907486799,
+      "created": 1795907486799,
+      "url": "{{ _.baseUrl }}/v1/products",
+      "name": "Parametro invalido na listagem",
+      "description": "Espera 400 JSON:API para parametro desconhecido.",
+      "method": "GET",
+      "body": {},
+      "parameters": [
+        {
+          "id": "pair_805_0",
+          "name": "search",
+          "value": "invalido",
+          "disabled": false
+        }
+      ],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 80500,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global",
+      "preRequestScript": "",
+      "afterResponseScript": "",
+      "_type": "request"
+    },
+    {
+      "_id": "req_806",
+      "parentId": "fld_08",
+      "modified": 1795907486799,
+      "created": 1795907486799,
+      "url": "{{ _.baseUrl }}/v1/users",
+      "name": "E-mail duplicado",
+      "description": "Espera 409 usando o e-mail cadastrado em 00 - Preparacao e Auth.",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"name\": \"Duplicado\",\n  \"email\": \"{{ _.buyerEmail }}\",\n  \"password\": \"{{ _.buyerPassword }}\"\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json",
+          "id": "pair_h_806"
+        }
+      ],
+      "authentication": {},
+      "metaSortKey": 80600,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global",
+      "preRequestScript": "",
+      "afterResponseScript": "",
+      "_type": "request"
+    },
+    {
+      "_id": "req_807",
+      "parentId": "fld_08",
+      "modified": 1795907486799,
+      "created": 1795907486799,
+      "url": "{{ _.baseUrl }}/v1/admin/seller-applications/{{ _.applicationId }}/reject",
+      "name": "Solicitacao ja revisada",
+      "description": "Espera 409 ao rejeitar solicitacao ja aprovada.",
+      "method": "PATCH",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"reason\": \"Dupla revisao\"\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json",
+          "id": "pair_h_807"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.adminToken }}",
+        "prefix": ""
+      },
+      "metaSortKey": 80700,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global",
+      "preRequestScript": "",
+      "afterResponseScript": "",
+      "_type": "request"
+    },
+    {
+      "_id": "req_808",
+      "parentId": "fld_08",
+      "modified": 1795907486799,
+      "created": 1795907486799,
+      "url": "{{ _.baseUrl }}/v1/users",
+      "name": "Payload invalido",
+      "description": "Espera 400 VALIDATION_ERROR.",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"name\": \"A\",\n  \"email\": \"invalido\",\n  \"password\": \"123\"\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json",
+          "id": "pair_h_808"
+        }
+      ],
+      "authentication": {},
+      "metaSortKey": 80800,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global",
+      "preRequestScript": "",
+      "afterResponseScript": "",
+      "_type": "request"
+    },
+    {
+      "_id": "fld_09",
+      "parentId": "wrk_nordeshopping",
+      "modified": 1795907486799,
+      "created": 1795907486799,
+      "name": "09 - Cleanup",
+      "description": "Requisicoes destrutivas ao final da execucao: removem itens, favoritos, relevancia e inativam o produto.",
+      "environment": {},
+      "environmentPropertyOrder": null,
+      "metaSortKey": 900,
+      "_type": "request_group"
+    },
+    {
+      "_id": "req_900",
+      "parentId": "fld_09",
+      "modified": 1795907486799,
+      "created": 1795907486799,
+      "url": "{{ _.baseUrl }}/v1/cart/items/{{ _.productId }}",
+      "name": "Remover item do carrinho",
+      "description": "Autenticado. Espera 204.",
+      "method": "DELETE",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.buyerToken }}",
+        "prefix": ""
+      },
+      "metaSortKey": 90000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global",
+      "preRequestScript": "",
+      "afterResponseScript": "",
+      "_type": "request"
+    },
+    {
+      "_id": "req_901",
+      "parentId": "fld_09",
+      "modified": 1795907486799,
+      "created": 1795907486799,
+      "url": "{{ _.baseUrl }}/v1/users/me/favorites/{{ _.productId }}",
+      "name": "Remover favorito",
+      "description": "Autenticado. Espera 204.",
+      "method": "DELETE",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.buyerToken }}",
+        "prefix": ""
+      },
+      "metaSortKey": 90100,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global",
+      "preRequestScript": "",
+      "afterResponseScript": "",
+      "_type": "request"
+    },
+    {
+      "_id": "req_902",
+      "parentId": "fld_09",
+      "modified": 1795907486799,
+      "created": 1795907486799,
+      "url": "{{ _.baseUrl }}/v1/reviews/{{ _.reviewId }}/relevance",
+      "name": "Remover relevancia",
+      "description": "Autenticado. Espera 204.",
+      "method": "DELETE",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.buyerToken }}",
+        "prefix": ""
+      },
+      "metaSortKey": 90200,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global",
+      "preRequestScript": "",
+      "afterResponseScript": "",
+      "_type": "request"
+    },
+    {
+      "_id": "req_903",
+      "parentId": "fld_09",
+      "modified": 1795907486799,
+      "created": 1795907486799,
+      "url": "{{ _.baseUrl }}/v1/products/{{ _.productId }}/images",
+      "name": "Remover imagem do produto",
+      "description": "Requer SELLER. Remove a imagem enviada pela query url.",
+      "method": "DELETE",
+      "body": {},
+      "parameters": [
+        {
+          "id": "pair_903_0",
+          "name": "url",
+          "value": "{{ _.imageUrl }}",
+          "disabled": false
+        }
+      ],
+      "headers": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.sellerToken }}",
+        "prefix": ""
+      },
+      "metaSortKey": 90300,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global",
+      "preRequestScript": "",
+      "afterResponseScript": "",
+      "_type": "request"
+    },
+    {
+      "_id": "req_904",
+      "parentId": "fld_09",
+      "modified": 1795907486799,
+      "created": 1795907486799,
       "url": "{{ _.baseUrl }}/v1/products/{{ _.productId }}",
       "name": "Inativar produto",
       "description": "Requer SELLER. Espera 200 com isActive false.",
@@ -1280,7 +2035,7 @@
         {
           "name": "Content-Type",
           "value": "application/json",
-          "id": "pair_h_803"
+          "id": "pair_h_904"
         }
       ],
       "authentication": {
@@ -1288,7 +2043,7 @@
         "token": "{{ _.sellerToken }}",
         "prefix": ""
       },
-      "metaSortKey": 80300,
+      "metaSortKey": 90400,
       "isPrivate": false,
       "settingStoreCookies": true,
       "settingSendCookies": true,
