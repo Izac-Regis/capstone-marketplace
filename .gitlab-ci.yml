@@ -5,6 +5,7 @@ stages:
   - build
   - quality
   - e2e
+  - deploy
 
 default:
   tags:
