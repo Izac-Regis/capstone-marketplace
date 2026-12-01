@@ -288,7 +288,9 @@ public class ProductService {
                 p.getImages(),
                 p.getCategory(),
                 p.getCreatedAt(),
-                new SellerSummary(p.getSellerId(), sellerNames.getOrDefault(p.getSellerId(), "")),
+                new SellerSummary(
+                        p.getSellerId(),
+                        p.getSellerId() == null ? "" : sellerNames.getOrDefault(p.getSellerId(), "")),
                 stats == null ? null : roundRating(stats.average()),
                 stats == null ? 0 : stats.count());
     }
