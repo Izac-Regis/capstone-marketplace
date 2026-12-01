@@ -3,6 +3,7 @@ stages:
   - test
   - lint
   - build
+  - quality
   - e2e
 
 default:
@@ -12,6 +13,7 @@ default:
 variables:
   MAVEN_CLI_OPTS: "--batch-mode --no-transfer-progress"
   NEXT_TELEMETRY_DISABLED: "1"
+  SONAR_MAVEN_PLUGIN_VERSION: "5.9.0.7382"
 
 workflow:
   rules:
@@ -38,7 +40,15 @@ backend:test:
       - .m2/repository
   script:
     - cd backend
-    - mvn $MAVEN_CLI_OPTS -Dmaven.repo.local="$CI_PROJECT_DIR/.m2/repository" test
+    - mvn $MAVEN_CLI_OPTS -Dmaven.repo.local="$CI_PROJECT_DIR/.m2/repository" verify -Pcoverage
+  artifacts:
+    when: always
+    paths:
+      - backend/target/classes/
+      - backend/target/test-classes/
+      - backend/target/surefire-reports/
+      - backend/target/site/jacoco/jacoco.xml
+    expire_in: 1 week
 
 frontend:test:
   stage: test
@@ -52,7 +62,12 @@ frontend:test:
   script:
     - cd frontend
     - npm ci --cache .npm --prefer-offline --no-audit --no-fund
-    - npm test
+    - npm run test:coverage
+  artifacts:
+    when: always
+    paths:
+      - frontend/coverage/lcov.info
+    expire_in: 1 week
 
 # =========================
 # LINT
@@ -126,6 +141,55 @@ frontend:build:
     - cd frontend
     - npm ci --cache .npm --prefer-offline --no-audit --no-fund
     - npm run build
+
+# =========================
+# QUALITY GATE
+# =========================
+
+backend:quality:
+  stage: quality
+  image: maven:3.9-eclipse-temurin-21
+  needs:
+    - job: backend:test
+      artifacts: true
+  cache:
+    key:
+      files:
+        - backend/pom.xml
+    paths:
+      - .m2/repository
+  script:
+    - cd backend
+    - mvn $MAVEN_CLI_OPTS
+      -Dmaven.repo.local="$CI_PROJECT_DIR/.m2/repository"
+      org.sonarsource.scanner.maven:sonar-maven-plugin:$SONAR_MAVEN_PLUGIN_VERSION:sonar
+      -Dsonar.projectKey=capstone-backend
+      -Dsonar.projectName=capstone-backend
+      -Dsonar.host.url="$SONAR_HOST_URL"
+      -Dsonar.token="$SONAR_TOKEN"
+      -Dsonar.java.binaries=target/classes
+      -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
+      -Dsonar.qualitygate.wait=true
+
+frontend:quality:
+  stage: quality
+  image:
+    name: sonarsource/sonar-scanner-cli:12.5
+    entrypoint: [""]
+  needs:
+    - job: frontend:test
+      artifacts: true
+  script:
+    - cd frontend
+    - sonar-scanner
+      -Dsonar.projectKey=capstone-frontend
+      -Dsonar.projectName=capstone-frontend
+      -Dsonar.sources=src
+      -Dsonar.exclusions='**/*.test.ts,**/*.test.tsx'
+      -Dsonar.javascript.lcov.reportPaths=coverage/lcov.info
+      -Dsonar.host.url="$SONAR_HOST_URL"
+      -Dsonar.token="$SONAR_TOKEN"
+      -Dsonar.qualitygate.wait=true
 
 # =========================
 # TESTES E2E

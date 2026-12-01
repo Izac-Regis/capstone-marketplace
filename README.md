@@ -197,6 +197,10 @@ O Docker Compose lê as variáveis do arquivo `.env`:
 
 O backend também aceita `SPRING_DATA_MONGODB_URI` e `SPRING_DATA_MONGODB_DATABASE` como sobrescritas opcionais. O Compose já define esses valores a partir das credenciais do usuário da aplicação.
 
+### Quality gate no GitLab CI
+
+Os jobs `backend:quality` e `frontend:quality` enviam a análise ao SonarQube e aguardam o resultado do quality gate (`sonar.qualitygate.wait=true`). Configure as variáveis de CI/CD `SONAR_HOST_URL` (URL do SonarQube acessível pelos runners) e `SONAR_TOKEN` (token com permissão de análise). Os projetos no SonarQube são `capstone-backend` e `capstone-frontend`.
+
 ## Endpoints
 
 Todos os endpoints são prefixados por `/api`.
