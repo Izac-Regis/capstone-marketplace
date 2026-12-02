@@ -201,9 +201,21 @@ frontend:quality:
 build_and_push_frontend:
   stage: deploy
   image: docker:cli
+
   services:
-    - docker:dind
+    - name: docker:dind
+      command: ["--tls=false"]
+
+  variables:
+    DOCKER_HOST: "tcp://docker:2375"
+    DOCKER_TLS_CERTDIR: ""
+
+  needs:
+    - frontend:build
+    - frontend:quality
+
   script:
-    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
+    - docker info
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
     - docker build -t "$FE_IMAGE:DEV-$FE_VERSION" ./frontend
     - docker push "$FE_IMAGE:DEV-$FE_VERSION"
