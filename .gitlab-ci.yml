@@ -277,7 +277,7 @@ backend:deploy:
     - chmod 644 ~/.ssh/known_hosts
     - chmod 600 "$SSH_PRIVATE_KEY"
     - >
-      ssh -i "$SSH_PRIVATE_KEY"
+      ssh -p 2244 -i "$SSH_PRIVATE_KEY"
       "$DEV_USER@$DEV_HOST"
       "cd $DEV_PROJECT_PATH &&
       export BE_IMAGE='$BE_IMAGE:DEV-$BE_VERSION' &&
