@@ -304,7 +304,7 @@ backend:acceptance:
     BACKEND_BASE_URL: "http://${DEV_HOST}:8080"
 
   before_script:
-    - apk add --no-cache bash curl
+    - apk add --no-cache bash curl jq
 
   script:
     - |
@@ -352,7 +352,7 @@ backend:acceptance:
       check_status "Listar categorias" "200" "GET" "$BACKEND_BASE_URL/api/v1/categories"
       check_status "Listar produtos" "200" "GET" "$BACKEND_BASE_URL/api/v1/products"
 
-      product_id=$(curl -s "$BACKEND_BASE_URL/api/v1/products" | sed -n "s/.*\"id\":\"\\([^\"]*\\)\".*/\\1/p" | head -n 1)
+      product_id=$(curl -fsS "$BACKEND_BASE_URL/v1/products" | jq -r '.data[0].id')
       if [ -z "$product_id" ]; then
         echo "FAIL: nenhum produto encontrado para testar detalhe/reviews"
         exit 1
