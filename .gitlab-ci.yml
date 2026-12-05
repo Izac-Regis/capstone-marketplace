@@ -420,7 +420,7 @@ backend:deploy-production:
     - chmod 644 ~/.ssh/known_hosts
     - chmod 600 "$SSH_PRIVATE_KEY"
     - >
-      ssh -i "$SSH_PRIVATE_KEY"
+      ssh -p 2244 -i "$SSH_PRIVATE_KEY"
       "$PROD_USER@$PROD_HOST"
       "cd $PROD_PROJECT_PATH &&
       export BE_IMAGE='$BE_IMAGE:LTS-$BE_VERSION' &&
