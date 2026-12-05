@@ -1,11 +1,13 @@
-
 stages:
   - test
   - lint
   - build
   - quality
-  - e2e
+  - package
   - deploy
+  - acceptance
+  - release
+  - production
 
 default:
   tags:
@@ -15,13 +17,17 @@ variables:
   MAVEN_CLI_OPTS: "--batch-mode --no-transfer-progress"
   NEXT_TELEMETRY_DISABLED: "1"
   SONAR_MAVEN_PLUGIN_VERSION: "5.9.0.7382"
+
   FE_VERSION: "1.0.0"
   FE_IMAGE: "$CI_REGISTRY_IMAGE/frontend"
 
+  BE_VERSION: "1.0.0"
+  BE_IMAGE: "$CI_REGISTRY_IMAGE/backend"
+
 workflow:
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH =~ /^(dev|main)$/'
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME =~ /^(dev|main)$/'
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "dev"'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "dev"'
     - when: never
 
 # =========================
@@ -76,6 +82,19 @@ frontend:test:
 # LINT
 # =========================
 
+backend:lint:
+  stage: lint
+  image: maven:3.9-eclipse-temurin-21
+  cache:
+    key:
+      files:
+        - backend/pom.xml
+    paths:
+      - .m2/repository
+  script:
+    - cd backend
+    - mvn $MAVEN_CLI_OPTS -Dmaven.repo.local="$CI_PROJECT_DIR/.m2/repository" checkstyle:check
+
 frontend:lint:
   stage: lint
   image: node:22-alpine
@@ -90,19 +109,6 @@ frontend:lint:
     - npm ci --cache .npm --prefer-offline --no-audit --no-fund
     - npm run lint
     - npm run typecheck
-
-backend:lint:
-  stage: lint
-  image: maven:3.9-eclipse-temurin-21
-  cache:
-    key:
-      files:
-        - backend/pom.xml
-    paths:
-      - .m2/repository
-  script:
-    - cd backend
-    - mvn $MAVEN_CLI_OPTS -Dmaven.repo.local="$CI_PROJECT_DIR/.m2/repository" checkstyle:check
 
 # =========================
 # BUILD
@@ -195,11 +201,11 @@ frontend:quality:
       -Dsonar.qualitygate.wait=true
 
 # =========================
-# FRONTEND BUILD & PUBLISH
+# BACKEND PACKAGE
 # =========================
 
-build_and_push_frontend:
-  stage: deploy
+backend:package:
+  stage: package
   image: docker:cli
 
   services:
@@ -207,7 +213,35 @@ build_and_push_frontend:
       command: ["--tls=false"]
 
   variables:
-    DOCKER_HOST: "tcp://docker:2375"
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+
+  needs:
+    - backend:build
+    - backend:quality
+
+  script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    - docker build -t "$BE_IMAGE:DEV-$BE_VERSION" -f backend/Dockerfile backend
+    - docker push "$BE_IMAGE:DEV-$BE_VERSION"
+
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "dev" && $CI_PIPELINE_SOURCE == "push"'
+
+# =========================
+# FRONTEND PACKAGE
+# =========================
+
+frontend:package:
+  stage: package
+  image: docker:cli
+
+  services:
+    - name: docker:dind
+      command: ["--tls=false"]
+
+  variables:
+    DOCKER_HOST: tcp://docker:2375
     DOCKER_TLS_CERTDIR: ""
 
   needs:
@@ -215,7 +249,182 @@ build_and_push_frontend:
     - frontend:quality
 
   script:
-    - docker info
     - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
     - docker build -t "$FE_IMAGE:DEV-$FE_VERSION" ./frontend
     - docker push "$FE_IMAGE:DEV-$FE_VERSION"
+
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "dev" && $CI_PIPELINE_SOURCE == "push"'
+
+# =========================
+# BACKEND DEPLOY
+# =========================
+
+backend:deploy:
+  stage: deploy
+  image: alpine:3.20
+
+  needs:
+    - backend:package
+
+  before_script:
+    - apk add --no-cache openssh-client
+
+  script:
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - cp "$SSH_KNOWN_HOSTS" ~/.ssh/known_hosts
+    - chmod 644 ~/.ssh/known_hosts
+    - chmod 600 "$SSH_PRIVATE_KEY"
+    - >
+      ssh -i "$SSH_PRIVATE_KEY"
+      "$DEV_USER@$DEV_HOST"
+      "cd $DEV_PROJECT_PATH &&
+      export BE_IMAGE='$BE_IMAGE:DEV-$BE_VERSION' &&
+      docker compose pull backend &&
+      docker compose up -d --no-deps --force-recreate backend"
+
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "dev" && $CI_PIPELINE_SOURCE == "push"'
+
+# =========================
+# BACKEND ACCEPTANCE TESTS
+# =========================
+
+backend:acceptance:
+  stage: acceptance
+  image: alpine:3.20
+
+  needs:
+    - backend:deploy
+
+  variables:
+    BACKEND_BASE_URL: "http://${DEV_HOST}:8080"
+
+  before_script:
+    - apk add --no-cache bash curl
+
+  script:
+    - |
+      bash -ceu '
+      check_status() {
+        local name="$1"
+        local expected="$2"
+        local method="$3"
+        local url="$4"
+        local data="${5:-}"
+        local code
+
+        if [ -n "$data" ]; then
+          code=$(curl -s -o /tmp/body -w "%{http_code}" -X "$method" "$url" \
+            -H "Content-Type: application/json" -d "$data")
+        else
+          code=$(curl -s -o /tmp/body -w "%{http_code}" -X "$method" "$url")
+        fi
+
+        echo "$name -> HTTP $code ($method $url)"
+        if [ "$code" != "$expected" ]; then
+          echo "FAIL: expected $expected"
+          cat /tmp/body || true
+          exit 1
+        fi
+      }
+
+      # aguarda backend ficar disponivel apos deploy
+      ready=0
+      for i in $(seq 1 15); do
+        code=$(curl -s -o /dev/null -w "%{http_code}" "$BACKEND_BASE_URL/v1/categories" || true)
+        if [ "$code" = "200" ]; then
+          ready=1
+          break
+        fi
+        echo "Aguardando backend... ($i/15)"
+        sleep 5
+      done
+      if [ "$ready" -ne 1 ]; then
+        echo "FAIL: backend nao ficou pronto"
+        exit 1
+      fi
+
+      # 6 endpoints publicos de dominio (sem autenticacao)
+      check_status "Listar categorias" "200" "GET" "$BACKEND_BASE_URL/v1/categories"
+      check_status "Listar produtos" "200" "GET" "$BACKEND_BASE_URL/v1/products"
+
+      product_id=$(curl -s "$BACKEND_BASE_URL/v1/products" | sed -n "s/.*\"id\":\"\\([^\"]*\\)\".*/\\1/p" | head -n 1)
+      if [ -z "$product_id" ]; then
+        echo "FAIL: nenhum produto encontrado para testar detalhe/reviews"
+        exit 1
+      fi
+
+      check_status "Detalhe do produto" "200" "GET" "$BACKEND_BASE_URL/v1/products/$product_id"
+      check_status "Reviews do produto" "200" "GET" "$BACKEND_BASE_URL/v1/products/$product_id/reviews"
+
+      email="ci-smoke-$(date +%s)@example.com"
+      check_status "Cadastro de usuario" "201" "POST" "$BACKEND_BASE_URL/v1/users" \
+        "{\"name\":\"CI Smoke\",\"email\":\"$email\",\"password\":\"Senha@123\"}"
+      check_status "Login de usuario" "200" "POST" "$BACKEND_BASE_URL/v1/auth/login" \
+        "{\"email\":\"$email\",\"password\":\"Senha@123\"}"
+      '
+
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "dev" && $CI_PIPELINE_SOURCE == "push"'
+
+# =========================
+# BACKEND PROMOTE
+# =========================
+
+backend:promote:
+  stage: release
+  image: docker:cli
+
+  services:
+    - name: docker:dind
+      command: ["--tls=false"]
+
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+
+  needs:
+    - backend:acceptance
+
+  script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    - docker pull "$BE_IMAGE:DEV-$BE_VERSION"
+    - docker tag "$BE_IMAGE:DEV-$BE_VERSION" "$BE_IMAGE:LTS-$BE_VERSION"
+    - docker push "$BE_IMAGE:LTS-$BE_VERSION"
+
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "dev" && $CI_PIPELINE_SOURCE == "push"'
+
+# =========================
+# BACKEND DEPLOY (PRODUCTION)
+# =========================
+
+backend:deploy-production:
+  stage: production
+  image: alpine:3.20
+
+  needs:
+    - backend:promote
+
+  before_script:
+    - apk add --no-cache openssh-client
+
+  script:
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - cp "$SSH_KNOWN_HOSTS" ~/.ssh/known_hosts
+    - chmod 644 ~/.ssh/known_hosts
+    - chmod 600 "$SSH_PRIVATE_KEY"
+    - >
+      ssh -i "$SSH_PRIVATE_KEY"
+      "$PROD_USER@$PROD_HOST"
+      "cd $PROD_PROJECT_PATH &&
+      export BE_IMAGE='$BE_IMAGE:LTS-$BE_VERSION' &&
+      docker compose pull backend &&
+      docker compose up -d --no-deps --force-recreate backend"
+
+  when: manual
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "dev" && $CI_PIPELINE_SOURCE == "push"'
