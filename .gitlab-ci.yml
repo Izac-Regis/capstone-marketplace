@@ -352,7 +352,7 @@ backend:acceptance:
       check_status "Listar categorias" "200" "GET" "$BACKEND_BASE_URL/api/v1/categories"
       check_status "Listar produtos" "200" "GET" "$BACKEND_BASE_URL/api/v1/products"
 
-      product_id=$(curl -fsS "$BACKEND_BASE_URL/v1/products" | jq -r '.data[0].id')
+      product_id=$(curl -fsS "$BACKEND_BASE_URL/api/v1/products" | jq -r '.data[0].id')
       if [ -z "$product_id" ]; then
         echo "FAIL: nenhum produto encontrado para testar detalhe/reviews"
         exit 1
@@ -364,7 +364,7 @@ backend:acceptance:
       email="ci-smoke-$(date +%s)@example.com"
       check_status "Cadastro de usuario" "201" "POST" "$BACKEND_BASE_URL/api/v1/users" \
         "{\"name\":\"CI Smoke\",\"email\":\"$email\",\"password\":\"Senha@123\"}"
-      check_status "Login de usuario" "200" "POST" "$BACKEND_BASE_URL/v1/auth/login" \
+      check_status "Login de usuario" "200" "POST" "$BACKEND_BASE_URL/api/v1/auth/login" \
         "{\"email\":\"$email\",\"password\":\"Senha@123\"}"
       '
 
