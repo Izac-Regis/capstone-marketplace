@@ -70,7 +70,7 @@ frontend:test:
       - frontend/.npm
   script:
     - cd frontend
-    - npm ci --cache .npm --prefer-offline --no-audit --no-fund
+    - npm ci --cache .npm --no-audit --no-fund
     - npm run test:coverage
   artifacts:
     when: always
@@ -349,20 +349,20 @@ backend:acceptance:
       fi
 
       # 6 endpoints publicos de dominio (sem autenticacao)
-      check_status "Listar categorias" "200" "GET" "$BACKEND_BASE_URL/v1/categories"
-      check_status "Listar produtos" "200" "GET" "$BACKEND_BASE_URL/v1/products"
+      check_status "Listar categorias" "200" "GET" "$BACKEND_BASE_URL/api/v1/categories"
+      check_status "Listar produtos" "200" "GET" "$BACKEND_BASE_URL/api/v1/products"
 
-      product_id=$(curl -s "$BACKEND_BASE_URL/v1/products" | sed -n "s/.*\"id\":\"\\([^\"]*\\)\".*/\\1/p" | head -n 1)
+      product_id=$(curl -s "$BACKEND_BASE_URL/api/v1/products" | sed -n "s/.*\"id\":\"\\([^\"]*\\)\".*/\\1/p" | head -n 1)
       if [ -z "$product_id" ]; then
         echo "FAIL: nenhum produto encontrado para testar detalhe/reviews"
         exit 1
       fi
 
-      check_status "Detalhe do produto" "200" "GET" "$BACKEND_BASE_URL/v1/products/$product_id"
-      check_status "Reviews do produto" "200" "GET" "$BACKEND_BASE_URL/v1/products/$product_id/reviews"
+      check_status "Detalhe do produto" "200" "GET" "$BACKEND_BASE_URL/api/v1/products/$product_id"
+      check_status "Reviews do produto" "200" "GET" "$BACKEND_BASE_URL/api/v1/products/$product_id/reviews"
 
       email="ci-smoke-$(date +%s)@example.com"
-      check_status "Cadastro de usuario" "201" "POST" "$BACKEND_BASE_URL/v1/users" \
+      check_status "Cadastro de usuario" "201" "POST" "$BACKEND_BASE_URL/api/v1/users" \
         "{\"name\":\"CI Smoke\",\"email\":\"$email\",\"password\":\"Senha@123\"}"
       check_status "Login de usuario" "200" "POST" "$BACKEND_BASE_URL/v1/auth/login" \
         "{\"email\":\"$email\",\"password\":\"Senha@123\"}"
