@@ -85,6 +85,7 @@ frontend:test:
 backend:lint:
   stage: lint
   image: maven:3.9-eclipse-temurin-21
+  needs: []
   cache:
     key:
       files:
@@ -98,6 +99,7 @@ backend:lint:
 frontend:lint:
   stage: lint
   image: node:22-alpine
+  needs: []
   cache:
     key:
       files:
@@ -333,7 +335,7 @@ backend:acceptance:
       # aguarda backend ficar disponivel apos deploy
       ready=0
       for i in $(seq 1 15); do
-        code=$(curl -s -o /dev/null -w "%{http_code}" "$BACKEND_BASE_URL/v1/categories" || true)
+        code=$(curl -s -o /dev/null -w "%{http_code}" "$BACKEND_BASE_URL/api/v1/categories" || true)
         if [ "$code" = "200" ]; then
           ready=1
           break
